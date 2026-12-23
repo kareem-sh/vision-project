@@ -1,0 +1,56 @@
+{
+  "filters": [
+    {
+      "degradation": "gaussian_noise",
+      "filter": "none",
+      "psnr_db": 24.68,
+      "ms": 0.0
+    },
+    {
+      "degradation": "gaussian_noise",
+      "filter": "gaussian",
+      "psnr_db": 24.58,
+      "ms": 1.02
+    },
+    {
+      "degradation": "gaussian_noise",
+      "filter": "median",
+      "psnr_db": 28.62,
+      "ms": 8.76
+    },
+    {
+      "degradation": "gaussian_noise",
+      "filter": "bilateral",
+      "psnr_db": 30.92,
+      "ms": 5.6
+    },
+    {
+      "degradation": "salt_pepper",
+      "filter": "none",
+      "psnr_db": 17.2,
+      "ms": 0.0
+    },
+    {
+      "degradation": "salt_pepper",
+      "filter": "gaussian",
+      "psnr_db": 23.49,
+      "ms": 1.41
+    },
+    {
+      "degradation": "salt_pepper",
+      "filter": "median",
+      "psnr_db": 29.65,
+      "ms": 10.76
+    },
+    {
+      "degradation": "salt_pepper",
+      "filter": "bilateral",
+      "psnr_db": 17.22,
+      "ms": 6.14
+    }
+  ],
+  "threshold_ink_f1": {
+    "otsu": 0.304,
+    "adaptive": 0.99
+  }
+}
