@@ -1,5 +1,8 @@
 # Real-Time AR Word Search Solver
 
+Fifth year mini project for the computer vision course: an AR word search that
+finds the words inside a grid of letters.
+
 Classical computer vision only (Python, OpenCV, NumPy).
 
 ## Run
