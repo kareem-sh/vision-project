@@ -4,11 +4,17 @@ Classical computer vision only (Python, OpenCV, NumPy).
 
 ## Run
 
+    run.bat                                 (camera)
+    run.bat data\examples\example_2.jpg    (image, folder or video)
+
+Or without the script:
+
     conda activate base
     python -m ar_wordsearch --source 0 --words words.txt
     python -m pytest
 
-Keys: `q` quit, `space` pause, `s` snapshot, `v` change view, `f` change filter.
+Keys: `q` or `Esc` quit, `space` pause, `s` snapshot, `v` change view
+(color, Otsu, adaptive).
 
 ## One file per task (in `ar_wordsearch/`)
 

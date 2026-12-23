@@ -1,4 +1,4 @@
-import cv2
+import cv2 as cv
 import numpy as np
 import pytest
 
@@ -8,10 +8,13 @@ from ar_wordsearch.video import VideoSource
 
 def test_image_folder_is_read_in_order(tmp_path):
     for name, value in (("b.png", 200), ("a.png", 100)):
-        cv2.imwrite(str(tmp_path / name), np.full((4, 4, 3), value, np.uint8))
+        cv.imwrite(str(tmp_path / name), np.full((4, 4, 3), value, np.uint8))
     video = VideoSource(tmp_path, hold=2)
     values = []
-    while (frame := video.read()) is not None:
+    while True:
+        frame = video.read()
+        if frame is None:
+            break
         values.append(int(frame[0, 0, 0]))
     assert values == [100, 100, 200, 200]
 
@@ -40,12 +43,12 @@ def test_adaptive_keeps_ink_under_shadow():
     assert binary[10, 280] == 0   # shadowed paper is not ink
 
 
-@pytest.mark.parametrize("length", [5, 9, 15])
-def test_motion_kernel_shape_and_sum(length):
-    kernel = pp.motion_blur_kernel(length, 30)
-    assert kernel.shape == (length, length)
-    assert kernel.min() >= 0
-    assert kernel.sum() == pytest.approx(1.0, abs=1e-5)
+def test_motion_kernel_shape_and_sum():
+    for length in [5, 9, 15]:
+        kernel = pp.motion_blur_kernel(length, 30)
+        assert kernel.shape == (length, length)
+        assert kernel.min() >= 0
+        assert kernel.sum() == pytest.approx(1.0, abs=1e-5)
 
 
 def test_motion_kernel_horizontal_and_vertical():

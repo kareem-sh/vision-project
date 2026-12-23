@@ -6,7 +6,7 @@ import json
 import time
 from pathlib import Path
 
-import cv2
+import cv2 as cv
 import numpy as np
 
 from ar_wordsearch import video as pp
@@ -21,32 +21,30 @@ def degradations(clean, rng):
     noise = rng.random(clean.shape)
     salt_pepper[noise < 0.02] = 0
     salt_pepper[noise > 0.98] = 255
-    images = {"gaussian_noise": gaussian, "salt_pepper": salt_pepper}
-    try:
-        images["motion_blur"] = pp.add_motion_blur(clean, 15, 20)
-    except NotImplementedError:
-        print("motion_blur_kernel is not written yet, skipping motion blur")
-    return images
+    motion = pp.add_motion_blur(clean, 15, 20)
+    return {"gaussian_noise": gaussian, "salt_pepper": salt_pepper, "motion_blur": motion}
 
 
-def median_ms(function, repeats=15):
+def median_ms(image, method, repeats=15):
+    """Median time of one filter on one image."""
     samples = []
-    for _ in range(repeats):
+    for i in range(repeats):
         start = time.perf_counter()
-        function()
+        pp.denoise(image, method)
         samples.append((time.perf_counter() - start) * 1000)
     return float(np.median(samples))
 
 
 def ink_f1(truth, result):
     """1.0 means the two binary images mark exactly the same ink pixels."""
-    truth, result = truth > 0, result > 0
+    truth = truth > 0  # True where there is ink
+    result = result > 0
     both = np.logical_and(truth, result).sum()
     return float(2 * both / max(truth.sum() + result.sum(), 1))
 
 
 def main():
-    clean = cv2.imread(CLEAN, cv2.IMREAD_GRAYSCALE)
+    clean = cv.imread(CLEAN, cv.IMREAD_GRAYSCALE)
     rng = np.random.default_rng(0)
 
     filters = []
@@ -56,7 +54,7 @@ def main():
                 "degradation": name,
                 "filter": method,
                 "psnr_db": round(pp.psnr(clean, pp.denoise(degraded, method)), 2),
-                "ms": round(median_ms(lambda: pp.denoise(degraded, method)), 2),
+                "ms": round(median_ms(degraded, method), 2),
             })
 
     light = np.linspace(1.0, 0.25, clean.shape[1])  # bright left, shadowed right

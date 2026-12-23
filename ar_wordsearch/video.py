@@ -3,144 +3,177 @@ import statistics
 import sys
 import time
 from collections import deque
-from contextlib import contextmanager
 from pathlib import Path
 
-import cv2
+import cv2 as cv
 import numpy as np
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp"}
 
 
-class VideoSource:
-    """read() returns the next BGR frame, or None when the source is finished."""
+def open_capture(source):
+    """Open a camera index or a video file."""
+    if not source.isdigit():
+        return cv.VideoCapture(source)
+    # DirectShow opens webcams much faster on Windows
+    if sys.platform == "win32":
+        backend = cv.CAP_DSHOW
+    else:
+        backend = cv.CAP_ANY
+    capture = cv.VideoCapture(int(source), backend)
+    capture.set(cv.CAP_PROP_FRAME_WIDTH, 1280)
+    capture.set(cv.CAP_PROP_FRAME_HEIGHT, 720)
+    return capture
 
-    def __init__(self, source, width=1280, height=720, hold=30):
-        self._capture = None
-        self._images = []
-        self._hold = hold  # frames each still image is repeated (simulates a video)
-        self._count = 0
+
+class VideoSource:
+    """Frames from a camera index, a video file, an image or a folder of images."""
+
+    def __init__(self, source, hold=300):
         source = str(source)
         path = Path(source)
+        self.capture = None
+        self.images = []
 
-        if source.isdigit():
-            backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
-            self._capture = cv2.VideoCapture(int(source), backend)
-            self._capture.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-            self._capture.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-        elif path.is_dir():
-            self._images = sorted(p for p in path.iterdir()
-                                  if p.suffix.lower() in IMAGE_EXTENSIONS)
+        files = []
+        if path.is_dir():
+            for file in sorted(path.iterdir()):
+                if file.suffix.lower() in IMAGE_EXTENSIONS:
+                    files.append(file)
         elif path.suffix.lower() in IMAGE_EXTENSIONS and path.is_file():
-            self._images = [path]
+            files = [path]
         else:
-            self._capture = cv2.VideoCapture(source)
+            self.capture = open_capture(source)
+        # each still image is repeated `hold` times, so it behaves like a video
+        for file in files:
+            for i in range(hold):
+                self.images.append(file)
 
-        opened = bool(self._images) if self._capture is None else self._capture.isOpened()
-        if not opened:
+        has_images = len(self.images) > 0
+        has_video = self.capture is not None and self.capture.isOpened()
+        if not has_images and not has_video:
             raise IOError(f"cannot open video source: {source}")
 
     def read(self):
-        if self._capture is not None:
-            ok, frame = self._capture.read()
-            return frame if ok else None
-        index = self._count // self._hold
-        if index >= len(self._images):
+        """Next BGR frame, or None when the source is finished."""
+        if self.capture is not None:  # camera or video file
+            ok, frame = self.capture.read()
+            if ok:
+                return frame
             return None
-        self._count += 1
-        return cv2.imread(str(self._images[index]))
+
+        if len(self.images) == 0:
+            return None
+        path = self.images.pop(0)  # take the first path out of the list
+        return cv.imread(str(path))
 
     def release(self):
-        if self._capture is not None:
-            self._capture.release()
+        if self.capture is not None:
+            self.capture.release()
 
 
 class Timer:
-    """Median time per stage and median FPS over the last `window` frames."""
+    """Median duration of each stage over the last 60 frames."""
 
-    def __init__(self, window=60):
-        self._window = window
-        self._stages = {}
-        self._frames = deque(maxlen=window)
-        self._last_tick = None
+    def __init__(self):
+        self.samples = {}  # stage name -> recent durations in ms
 
-    @contextmanager
-    def stage(self, name):
-        start = time.perf_counter()
-        yield
-        samples = self._stages.setdefault(name, deque(maxlen=self._window))
-        samples.append((time.perf_counter() - start) * 1000.0)
+    def add(self, name, start):
+        """Record the time passed since `start` (a time.perf_counter() value)."""
+        elapsed = (time.perf_counter() - start) * 1000
+        self.samples.setdefault(name, deque(maxlen=60)).append(elapsed)
 
-    def tick(self):
-        """Call once per frame."""
-        now = time.perf_counter()
-        if self._last_tick is not None:
-            self._frames.append(now - self._last_tick)
-        self._last_tick = now
-
-    def pause(self):
-        """Forget the last tick so paused time does not count as a slow frame."""
-        self._last_tick = None
+    def ms(self, name):
+        if name not in self.samples:
+            return 0.0
+        return statistics.median(self.samples[name])
 
     def fps(self):
-        return 1.0 / statistics.median(self._frames) if self._frames else 0.0
+        frame_ms = self.ms("frame")
+        if frame_ms == 0:
+            return 0.0
+        return 1000 / frame_ms
 
-    def stage_ms(self):
-        return {name: statistics.median(s) for name, s in self._stages.items()}
+    def summary(self):
+        parts = []
+        for name in self.samples:
+            parts.append(f"{name} {self.ms(name):.1f}ms")
+        return "  ".join(parts)
 
 
 # ---- preprocessing ----
 
-FILTERS = ("none", "gaussian", "median", "bilateral")
-
-
 def to_gray(image):
-    if image.ndim == 2:
+    """Lab 6 helper: a gray image is returned as it is."""
+    if image.ndim == 2:  # already one channel
         return image
-    return cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    return cv.cvtColor(image, cv.COLOR_BGR2GRAY)
+
+
+def gaussian_blur(image, size=5):
+    """Lab 2: weighted average, nearer neighbours count more."""
+    return cv.GaussianBlur(image, (size, size), sigmaX=0)
+
+
+def median_blur(image, size=5):
+    """Lab 2: middle value of the neighbourhood, removes salt and pepper."""
+    return cv.medianBlur(image, size)
+
+
+def bilateral_blur(image):
+    """Like Gaussian, but neighbours of a different brightness barely count."""
+    return cv.bilateralFilter(image, 7, 50, 50)
+
+
+def no_filter(image):
+    return image
+
+
+FILTERS = {
+    "none": no_filter,
+    "gaussian": gaussian_blur,
+    "median": median_blur,
+    "bilateral": bilateral_blur,
+}
 
 
 def denoise(gray, method="gaussian"):
-    if method == "none":
-        return gray
-    if method == "gaussian":
-        return cv2.GaussianBlur(gray, (5, 5), 0)
-    if method == "median":
-        return cv2.medianBlur(gray, 5)
-    if method == "bilateral":
-        return cv2.bilateralFilter(gray, 7, 50, 50)
-    raise ValueError(f"unknown filter: {method}")
+    return FILTERS[method](gray)
 
 
 def binarize_otsu(gray):
-    """One global threshold for the whole image. Ink becomes white (255)."""
-    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    """Lab 7: one threshold for the whole image. Ink becomes white."""
+    flags = cv.THRESH_BINARY_INV + cv.THRESH_OTSU
+    threshold, binary = cv.threshold(gray, 0, 255, flags)  # the 0 is ignored by Otsu
     return binary
 
 
 def binarize_adaptive(gray, block_size=31, c=10):
-    """A threshold per pixel from its neighbourhood. Ink becomes white (255)."""
-    return cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-                                 cv2.THRESH_BINARY_INV, block_size, c)
+    """Lab 7: a threshold per pixel from its neighbourhood. Ink becomes white."""
+    return cv.adaptiveThreshold(gray, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                 cv.THRESH_BINARY_INV, block_size, c)
 
 
 def psnr(clean, degraded):
     """Peak signal to noise ratio in dB. Higher means closer to the clean image."""
-    mse = np.mean((clean.astype(np.float64) - degraded.astype(np.float64)) ** 2)
-    if mse == 0:
+    mse = np.mean((clean.astype(float) - degraded.astype(float)) ** 2)
+    if mse == 0:  # identical images
         return float("inf")
-    return float(10.0 * np.log10(255.0 ** 2 / mse))
+    return float(10 * np.log10(255 ** 2 / mse))
 
 
 def motion_blur_kernel(length, angle_deg):
-    """Kernel that imitates a camera moving `length` pixels in direction `angle_deg`.
+    """A line of `length` pixels: every output pixel becomes the average along it."""
+    size = length
+    if size % 2 == 0:
+        size = size + 1  # odd, so the kernel has a center pixel
+    center = size // 2
+    kernel = np.zeros((size, size), np.float32)
+    kernel[center, :] = 1  # horizontal line in the middle row
+    rotation = cv.getRotationMatrix2D((center, center), angle_deg, 1)
+    kernel = cv.warpAffine(kernel, rotation, (size, size))
+    return kernel / kernel.sum()  # sum 1 keeps the brightness unchanged
 
-    Returns a float32 square array with an odd side (length, or length + 1),
-    all values >= 0 and summing to 1. angle 0 = horizontal, 90 = vertical.
-    """
-    # TODO(student): 5-8 lines. See tests/test_video.py for what is checked.
-    raise NotImplementedError
 
-
-def add_motion_blur(image, length=9, angle_deg=0.0):
-    return cv2.filter2D(image, -1, motion_blur_kernel(length, angle_deg))
+def add_motion_blur(image, length=9, angle_deg=0):
+    return cv.filter2D(image, -1, motion_blur_kernel(length, angle_deg))
