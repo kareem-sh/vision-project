@@ -14,7 +14,7 @@ Or without the script:
     python -m pytest
 
 Keys: `q` or `Esc` quit, `space` pause, `s` snapshot, `v` change view
-(color, Otsu, adaptive).
+(color, Otsu, adaptive), `g` flattened grid.
 
 ## One file per task (in `ar_wordsearch/`)
 

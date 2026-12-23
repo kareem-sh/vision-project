@@ -7,8 +7,9 @@ import time
 from pathlib import Path
 
 import cv2 as cv
+import numpy as np
 
-from . import video
+from . import grid, video
 
 WINDOW = "AR Word Search"
 VIEWS = ("color", "otsu", "adaptive")
@@ -36,6 +37,15 @@ def apply_view(frame, view):
     return cv.cvtColor(binary, cv.COLOR_GRAY2BGR)
 
 
+def draw_grid(image, found):
+    """Outline of the grid and the center of every cell."""
+    cv.polylines(image, [found.corners.astype(np.int32)], True, (0, 0, 255), 2)
+    for row in range(found.rows):
+        for col in range(found.cols):
+            x, y = found.cell_center(row, col)
+            cv.circle(image, (int(x), int(y)), 3, (0, 180, 0), -1)
+
+
 def show(image, text):
     # shrunk for display only; processing uses the full frame
     scale = min(1, 1280 / image.shape[1], 720 / image.shape[0])
@@ -60,10 +70,11 @@ def main():
     args = parser.parse_args()
 
     print("words:", ", ".join(load_words(args.words)))
-    print("keys: q/Esc quit | space pause | s snapshot | v change view")
+    print("keys: q/Esc quit | space pause | s snapshot | v view | g flat grid")
     source = video.VideoSource(args.source)
     timer = video.Timer()
     view = 0
+    show_flat = False
 
     while True:
         start = time.perf_counter()
@@ -73,10 +84,21 @@ def main():
         timer.add("capture", start)
 
         process_start = time.perf_counter()
-        output = apply_view(frame, VIEWS[view])
+        output = apply_view(frame, VIEWS[view]).copy()  # never draw on the frame
         timer.add("process", process_start)
 
-        show(output, f"FPS {timer.fps():.1f}  view: {VIEWS[view]}")
+        grid_start = time.perf_counter()
+        found = grid.detect_grid(frame)
+        timer.add("grid", grid_start)
+
+        status = "no grid"
+        if found is not None:
+            draw_grid(output, found)
+            status = f"grid {found.rows}x{found.cols}"
+            if show_flat:
+                cv.imshow("Flat grid", found.warped)
+
+        show(output, f"FPS {timer.fps():.1f}  view: {VIEWS[view]}  {status}")
         key = cv.waitKey(1) & 0xFF
         timer.add("frame", start)
 
@@ -88,6 +110,10 @@ def main():
             save_snapshot(frame)
         if key == ord("v"):
             view = (view + 1) % len(VIEWS)
+        if key == ord("g"):
+            show_flat = not show_flat
+            if not show_flat:
+                cv.destroyAllWindows()
 
     source.release()
     cv.destroyAllWindows()
