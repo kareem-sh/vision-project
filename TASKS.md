@@ -1,191 +1,221 @@
-# خطة المشروع: AR Word Search Solver
+# Project plan: AR Word Search Solver
 
-| التاسك | الملف | الحصة | الحالة |
-|---|---|---|---|
-| A: الفيديو والـ preprocessing | `video.py` | 12% | ✅ DONE (بقيانه تجارب حية) |
-| B: كشف الشبكة والـ warp | `grid.py` | 18% | ✅ DONE (بقيانه تجارب حية) |
-| C: قراءة الحروف | `letters.py` | 18% | لسا |
-| D: البحث عن الكلمات | `search.py` | 10% | لسا |
-| E: التتبع والثبات | `tracking.py` | 20% | لسا |
-| F: الرسم والتجميع والتسليم | `overlay.py` | 22% | لسا |
+[النسخة العربية](TASKS_AR.md)
 
-الحصص تقدير للجهد، مو من الـ PDF. A و B هن T1 و T2، و C و D هن T3، و E هي T4، و F هي T5 مع التسليمات.
+| Task | File | Share | Status |
+|------|------|-------|--------|
+| A: video and preprocessing | `video.py` | 12% | ✅ DONE (live tests left) |
+| B: grid detection and warp | `grid.py` | 18% | ✅ DONE (live tests left) |
+| C: letter reading | `letters.py` | 18% | To do |
+| D: word search | `search.py` | 10% | To do |
+| E: tracking and stability | `tracking.py` | 20% | To do |
+| F: overlay, integration, deliverables | `overlay.py` | 22% | To do |
+
+The shares are our estimate of the effort, not from the project description.
+A and B are T1 and T2, C and D are T3, E is T4, and F is T5 plus the deliverables.
 
 ---
 
-## 1. شلون الكود شغال هلا
+## 1. How the code works now
 
 ```
 run.bat
   └─ python -m ar_wordsearch --source X      (__main__.py)
-        حلقة، لكل frame:
-          video.VideoSource.read()   ← فريم من كاميرا / فيديو / صورة / مجلد
-          apply_view()               ← عرض color أو otsu أو adaptive
-          grid.detect_grid(frame)    ← Grid أو None
-          draw_grid()                ← إطار أحمر ونقاط خضرا بمراكز الخلايا
-          show()                     ← FPS وحجم الشبكة على الشاشة
-          keys                       ← q, space, s, v, g
+        loop, for every frame:
+          video.VideoSource.read()   <- frame from camera / video / image / folder
+          apply_view()               <- color, otsu or adaptive view
+          grid.detect_grid(frame)    <- Grid or None
+          draw_grid()                <- red outline and green cell centers
+          show()                     <- FPS and grid size on screen
+          keys                       <- q, space, s, v, g
 ```
 
-**`video.py`** فيه تلات أشياء: مصدر الفيديو (`VideoSource`)، وقياس الزمن (`Timer`)، ودوال الـ preprocessing (gray، filters، Otsu، adaptive، PSNR، motion blur).
+**`video.py`** holds the video source (`VideoSource`), the timing (`Timer`) and
+the preprocessing functions (gray, filters, Otsu, adaptive, PSNR, motion blur).
 
-**`grid.py`** بيرجّع object اسمه `Grid`، وهو **نقطة الوصل مع كل التاسكات الجاية**:
+**`grid.py`** returns a `Grid` object. It is **what every later task connects to**:
 
-| الشي | شو هو | مين بيحتاجه |
-|---|---|---|
-| `rows`, `cols` | حجم الشبكة | C, D |
-| `warped` | الشبكة مسطّحة رمادي، كل خلية 64×64 | C, E, F |
-| `cell_image(row, col)` | صورة خلية وحدة | C |
-| `corners` | الزوايا الأربع على الفريم، مع عقارب الساعة | E, F |
-| `H`, `H_inv` | من الفريم للمسطّح وبالعكس | F |
-| `cell_center(row, col)` | مركز الخلية على الفريم | F |
-| `neighbors(row, col)` | الجيران الثمانية | البونص B2 |
+| Item | What it is | Used by |
+|------|------------|---------|
+| `rows`, `cols` | grid size | C, D |
+| `warped` | flat gray grid, 64x64 per cell | C, E, F |
+| `cell_image(row, col)` | image of one cell | C |
+| `corners` | four corners in the frame, clockwise | E, F |
+| `H`, `H_inv` | frame to flat, and back | F |
+| `cell_center(row, col)` | cell center in the frame | F |
+| `neighbors(row, col)` | the eight neighbours | bonus B2 |
 
-> مهم: `warped` ممكن تطلع مدوّرة أو مقلوبة. تحديد الاتجاه الصح جزء من التاسك C/D.
+> Note: `warped` can be rotated or upside down. Finding the right orientation is
+> part of tasks C and D.
 
-### الملفات
+### Files
 
-| الملف | لازم؟ |
-|---|---|
-| `ar_wordsearch/` | كود التطبيق نفسه |
-| `__init__.py`, `__main__.py` | لازمين حتى يشتغل `python -m ar_wordsearch` |
-| `tests/` | لازم، الـ Unit Tests من التسليمات |
-| `experiments/`, `results/` | لازم، أرقام التجارب للتقرير |
-| `README.md`, `requirements.txt`, `AI_LOG.md` | لازم، من التسليمات |
-| `words.txt` | الكلمات المطلوبة |
-| `data/examples/` | صور الأمثلة، والـ tests بتستعملها |
-| `run.bat` | مو من المطلوب، بس اختصار للتشغيل على Windows |
-| `.gitignore` | يمنع رفع ملفات Python المؤقتة |
-| `Examples.zip` والـ PDF | خارج git. الـ zip مكرر عن `data/examples/` |
-
----
-
-## 2. اللي انعمل
-
-### ✅ A: الفيديو والـ preprocessing — DONE
-- مصدر واحد للكاميرا والفيديو والصورة والمجلد.
-- حلقة حية مع FPS وزمن كل مرحلة ومفاتيح.
-- Gaussian و Median و Bilateral، و Otsu مقابل Adaptive، و PSNR، و motion blur.
-- النتائج بـ `results/preprocessing.json`.
-
-**بقيان:**
-- تجربة الكاميرا الحية على ورقة مطبوعة، بدوران ومسافات وإضاءات مختلفة.
-- حفظ حوالي 10 snapshots (كبسة `s`).
-- أثر كل filter على **دقة القراءة** (بيتعمل بعد C).
-
-### ✅ B: كشف الشبكة والـ warp — DONE
-1. نسخة بعرض 640، وبعدين adaptive threshold و contours.
-2. مناخد الأشكال المحدّبة بأربع زوايا، من الأصغر للأكبر.
-3. منقبل أول شكل جواه 8 لـ 16 سطر وعمود بمسافات متساوية.
-4. منرتّب الزوايا، ومنحسّنها على الفريم الكامل بـ `cornerSubPix`.
-5. homography وخلايا 64×64.
-
-**بقيان:**
-- تجربة الكاميرا الحية.
-- **السرعة:** الكشف بياخد تقريباً 35 لـ 65ms، وعلى صورة المثال (1280×960) طلع الـ FPS حوالي 10.7، والمطلوب 15. الحل بالتاسك E.
-- الشبكة الصغيرة كتير بالصورة ما بتنلقط.
+| File | Needed? |
+|------|---------|
+| `ar_wordsearch/` | the application itself |
+| `__init__.py`, `__main__.py` | needed for `python -m ar_wordsearch` |
+| `tests/` | yes, unit tests are a deliverable |
+| `experiments/`, `results/` | yes, experiment numbers for the report |
+| `README.md`, `requirements.txt`, `AI_LOG.md` | yes, deliverables |
+| `words.txt` | the words to find |
+| `data/examples/` | example images, used by the tests |
+| `run.bat` | not required, a Windows shortcut |
+| `.gitignore` | keeps temporary Python files out of git |
+| `Examples.zip`, the PDF | the original files we were given |
 
 ---
 
-## 3. اللي لسا
+## 2. What is done
 
-### شكل البيانات المتفق عليه بين C و D و F
+### ✅ A: video and preprocessing
+- One source for camera, video, image and folder.
+- Live loop with FPS, time of each stage and keys.
+- Gaussian, median and bilateral filters, Otsu against adaptive, PSNR, motion blur.
+- Results in `results/preprocessing.json`.
 
-بهيك كل واحد بيشتغل لحاله:
+**Still left:**
+- Live camera test on a printed sheet, with different rotation, distance and light.
+- Save about 10 snapshots (key `s`).
+- Effect of each filter on **reading accuracy** (after C).
+
+### ✅ B: grid detection and warp
+1. Copy 640 pixels wide, then adaptive threshold and contours.
+2. Keep convex four sided shapes, smallest first.
+3. Accept the first one with 8 to 16 evenly spaced rows and columns.
+4. Order the corners and refine them on the full frame with `cornerSubPix`.
+5. Homography and 64x64 cells.
+
+**Still left:**
+- Live camera test.
+- **Speed:** detection takes about 35 to 65 ms. On the example image (1280x960)
+  we measured about 10.7 FPS, and 15 is required. Task E solves this.
+- A grid that is very small in the frame is not found.
+
+---
+
+## 3. What is left
+
+### Shared data between C, D and F
+
+With this agreed, each person can work alone:
 
 ```python
 letters[row][col]      # "A"
-confidence[row][col]   # رقم، كل ما كبر كان أأكد
-candidates[row][col]   # [("O", 0.81), ("Q", 0.79), ("D", 0.60)]  تلات حروف مختلفة
+confidence[row][col]   # number, higher means more certain
+candidates[row][col]   # [("O", 0.81), ("Q", 0.79), ("D", 0.60)]  three letters
 
 result = {"word": "PIXEL", "found": True,
           "cells": [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4)],
-          "corrected": []}    # الخلايا اللي انصلحت بالبحث المتسامح
+          "corrected": []}    # cells fixed by the tolerant search
 ```
 
-### C: قراءة الحروف — `letters.py`
-**الدخل:** `Grid`. **الخرج:** `letters`, `confidence`, `candidates`.
+### C: letter reading, `letters.py`
+**Input:** `Grid`. **Output:** `letters`, `confidence`, `candidates`.
 
-**الخطوات:**
-1. **Templates:** A لـ Z بأربع خطوط على الأقل، محفوظة PNG بـ `data/templates/`. فيك تكتب الحروف بأي محرر وتصوّر الشاشة وتقصّها بـ OpenCV. المهم التطبيق وقت التشغيل ما يحتاج غير OpenCV و NumPy.
-2. **تنظيف الخلية:** قص كم pixel من الأطراف، وبعدين `binarize_otsu` و `cv.connectedComponentsWithStats`، وناخد أكبر component.
-3. **توحيد الحجم:** قص الـ bounding box وحطه بنص مربع 32×32 **مع الحفاظ على النسبة**. إذا مطّيت الصورة، `I` بيصير مربع أسود وبيتلخبط.
-4. **المطابقة:** `cv.matchTemplate` بـ `TM_CCOEFF_NORMED` (محاضرة 6). لكل حرف مناخد أحسن score بين خطوطه، وبعدين أحسن 3 حروف.
-5. **المتشابهين:** feature تانية بس لما يكون الفرق بين الأول والتاني صغير:
-   - عدد الثقوب لحاله ما بيفصل O و Q و D، لأنه كل واحد فيه ثقب واحد.
-   - Q عنده ذيل تحت عاليمين، و D طرفه اليسار خط عمودي مستقيم.
-   - I و L: عرض الحرف على ارتفاعه. U و V: عرض الحبر بأسفل الحرف.
-6. **التقييم:** `experiments/evaluate_letters.py`. اكتب الحروف الصحيحة للمثالين بإيدك، واطلع Confusion Matrix بصيغة CSV، وحلّل 5 أخطاء.
+1. **Templates:** A to Z in at least four fonts, saved as PNG in `data/templates/`.
+   You can type the letters in any editor, take a screenshot and cut them with
+   OpenCV. At run time the app must need only OpenCV and NumPy.
+2. **Clean the cell:** cut a few pixels off the edges, then `binarize_otsu` and
+   `cv.connectedComponentsWithStats`, and keep the largest component.
+3. **Same size:** cut the bounding box and center it in a 32x32 square, **keeping
+   the aspect ratio**. A stretched `I` becomes a black square.
+4. **Match:** `cv.matchTemplate` with `TM_CCOEFF_NORMED` (lab 6). Take the best
+   score of each letter over its fonts, then the best three letters.
+5. **Similar letters:** a second feature, only when first and second are close:
+   - The number of holes alone does not separate O, Q and D: each has one.
+   - Q has a tail at the bottom right, D has a straight vertical left side.
+   - I and L: width over height. U and V: ink width at the bottom.
+6. **Evaluation:** `experiments/evaluate_letters.py`. Type the correct letters of
+   both examples by hand, write a confusion matrix as CSV and analyse 5 errors.
 
-**انتبه:** لا تقص templates من صور الأمثلة، لأنك عم تختبر عليها.
+**Careful:** do not cut templates from the example images, you test on them.
 
-### D: البحث — `search.py`
-**الدخل:** مصفوفة الحروف والكلمات. **فيك تبلّش فيه هلا** على مصفوفة مكتوبة بإيدك.
+### D: word search, `search.py`
+**Input:** the letter matrix and the words. **It can start now** on a hand-typed matrix.
 
-1. **البحث الدقيق:** من كل خلية، بالاتجاهات الثمانية `(dr, dc)`.
-2. **حالات خاصة:** الكلمة المكررة (ناخد وحدة)، والـ palindrome (نفس الخلايا بالعكس ما تنحسب مرتين)، والكلمات المتقاطعة.
-3. **البحث المتسامح:** بس إذا ما لقينا الكلمة. منسمح بحرف أو حرفين غلط، بشرط الخلية ثقتها قليلة **والحرف المطلوب من مرشحيها**. ومنعلّمها بـ `corrected`.
-4. **الاتجاه:** منقرا الشبكة بأربع دورانات (`np.rot90(grid.warped, k)`)، وكل مرة منبحث. الدوران اللي بيلاقي أكتر كلمات هو الصح. تدوير مصفوفة الحروف لحالها ما بيكفي، لأنه الحروف نفسها مقلوبة.
-5. **تحديث الـ Grid:** بعد ما نعرف `k`، منضيف بـ `grid.py` دالة `rotate_grid(found, gray, k)`:
+1. **Exact search:** from every cell, in the eight directions `(dr, dc)`.
+2. **Special cases:** repeated word (take one), palindrome (the same cells
+   backwards count once), crossing words.
+3. **Tolerant search:** only when the word was not found. Allow one or two wrong
+   letters, only if the cell has low confidence **and the needed letter is among
+   its candidates**. Mark them in `corrected`.
+4. **Orientation:** read the grid in four rotations (`np.rot90(grid.warped, k)`)
+   and search each time. The rotation that finds most words is correct. Rotating
+   the letter matrix is not enough, the letters themselves are turned.
+5. **Update the Grid:** once `k` is known, add `rotate_grid(found, gray, k)` to `grid.py`:
    - `corners = np.roll(found.corners, -k, axis=0)`
-   - إذا `k` فردي منبدّل `rows` و `cols`
-   - منحسب `warped` و `H` من جديد بـ `flatten`
+   - swap `rows` and `cols` when `k` is odd
+   - compute `warped` and `H` again with `flatten`
 
-   بهيك `cell_center` بتضل صح للرسم. اختبرها على شبكة **غير مربعة**.
+   Then `cell_center` stays correct for drawing. Test it on a **non-square** grid.
 
-**الاختبار:** `tests/test_search.py`، لكل اتجاه، وللكلمة الناقصة، وللتصحيح.
+**Test:** `tests/test_search.py`, every direction, a missing word, a correction.
 
-### E: التتبع والثبات — `tracking.py`
-**الفكرة:** الكشف والقراءة غاليين فبيصيرو مرة، والتتبع رخيص فبيصير كل فريم.
+### E: tracking and stability, `tracking.py`
+**Idea:** detection and reading are expensive, so they happen once. Tracking is
+cheap, so it happens on every frame.
 
-**الحالات:** `SEARCH → LOCK → READ → TRACK → LOST → SEARCH`
+**States:** `SEARCH -> LOCK -> READ -> TRACK -> LOST -> SEARCH`
 
-| الحالة | شو بتعمل |
-|---|---|
+| State | What it does |
+|-------|--------------|
 | SEARCH | `detect_grid` |
-| LOCK | ننطر كم فريم تكون الزوايا ثابتة |
-| READ | قراءة C وبحث D، مع voting على كم فريم |
-| TRACK | تتبع بدون كشف كامل |
-| LOST | رجوع لـ SEARCH |
+| LOCK | wait until the corners stay still for a few frames |
+| READ | reading (C) and search (D), with voting over frames |
+| TRACK | follow the sheet without full detection |
+| LOST | go back to SEARCH |
 
-1. `cv.goodFeaturesToTrack` جوا الشبكة (mask)، وبعدين `cv.calcOpticalFlowPyrLK` بين الفريم السابق والحالي.
-2. `cv.findHomography(old, new, cv.RANSAC, 3)`، ومنحرّك الزوايا بـ `cv.perspectiveTransform`، ومنحسب `H` جديدة منها.
-3. منعيد الكشف إذا قلّت النقاط أو كبر الـ reprojection error. بمشهد ثابت لازم الكشف يصير بـ 20% من الفريمات أو أقل.
-4. ما منقرا من فريم مهزوز (مثلاً variance تبع `cv.Laplacian` قليل).
-5. **Voting:** لكل خلية أكتر حرف تكرر. ما منعيد البحث إلا إذا تغيرت المصفوفة.
+1. `cv.goodFeaturesToTrack` inside the grid (mask), then
+   `cv.calcOpticalFlowPyrLK` between the previous and current frame.
+2. `cv.findHomography(old, new, cv.RANSAC, 3)`, move the corners with
+   `cv.perspectiveTransform` and compute a new `H` from them.
+3. Detect again when points get few or the reprojection error grows. In a still
+   scene full detection must run on 20% of the frames or fewer.
+4. Do not read from a blurred frame (low variance of `cv.Laplacian`).
+5. **Voting:** the most frequent letter of each cell. Search again only when the
+   matrix changes.
 
-**انتبه:**
-- `order_corners` بتبلّش من أعلى يسار **الصورة**. لما تعيد الكشف على ورقة مدوّرة، ممكن تتغير زاوية البداية. قارن مع الزوايا السابقة ودوّرها لتطابق.
-- إذا تغيرت خلايا كتير مرة وحدة فالورقة تبدّلت، ولازم قراءة واتجاه من جديد.
+**Careful:**
+- `order_corners` starts at the top left of the **image**. Detecting a turned sheet
+  again can change the first corner. Compare with the previous corners and rotate
+  them to match.
+- Many cells changing at once means a new sheet: read and orient again.
 
-**القياس:** أصغر خلية بالـ pixel بتنقرا صح، وأكبر زاوية إمالة، والـ FPS، ونسبة فريمات الكشف.
+**Measure:** smallest cell in pixels still read correctly, largest tilt, FPS, and
+the share of frames with full detection.
 
-### F: الرسم والتجميع — `overlay.py`
-1. **Canvas** بحجم الشبكة المسطحة، لكل كلمة خط سميك بلون من مركز أول خلية لآخر خلية. منعيد رسمه بس إذا تغيرت النتائج.
-2. **الإسقاط:** `cv.warpPerspective(canvas, H_inv, حجم الفريم)`، وبعدين دمج نص شفاف بـ mask.
-3. **Status bar** على الفيديو: الكلمات الموجودة بألوان خطوطها، والناقصة بلون تاني، والحالة والـ FPS.
-4. **الإيد:** منقارن كل خلية بصورتها وقت القراءة. إذا اختلفت كتير فهي مغطاية، وما منرسم فوقها.
-5. **`--mirror`:** `cv.flip` للفريم **قبل الكشف**، لأنه الحروف المعكوسة ما بتنقرا.
-6. **تنعيم:** `smooth = 0.7 * old + 0.3 * new` على الزوايا.
-7. **Debug mode** ومفتاح **Reset** بـ `__main__.py`.
-8. قياس الـ reprojection error عند الزوايا.
+### F: overlay and integration, `overlay.py`
+1. **Canvas** the size of the flat grid, one thick colored line per word from the
+   first cell center to the last. Redraw only when the results change.
+2. **Projection:** `cv.warpPerspective(canvas, H_inv, frame size)`, then blend
+   semi-transparently with a mask.
+3. **Status bar** on the video: found words in their colors, missing ones in
+   another color, the state and FPS.
+4. **Hand:** compare each cell with its image at reading time. A very different
+   cell is covered, do not draw over it.
+5. **`--mirror`:** `cv.flip` the frame **before detection**, mirrored letters
+   cannot be read.
+6. **Smoothing:** `smooth = 0.7 * old + 0.3 * new` on the corners.
+7. **Debug mode** and a **reset** key in `__main__.py`.
+8. Measure the reprojection error at the corners.
 
-### التسليمات النهائية
-- [ ] Tests و `README.md` و `requirements.txt`
-- [ ] تقرير PDF من 3 لـ 5 صفحات، مع مساهمة كل عضو
-- [ ] فيديو من 2 لـ 4 دقائق، تسجيل متصل على كاميرا حية
-- [ ] الـ snapshots ونتائج القياس JSON أو CSV
+### Final deliverables
+- [ ] Tests, `README.md`, `requirements.txt`
+- [ ] PDF report of 3 to 5 pages, including each member's contribution
+- [ ] 2 to 4 minute video, one continuous recording on a live camera
+- [ ] Snapshots and measurement results as JSON or CSV
 - [ ] `AI_LOG.md`
 
-**اختياري:** T6 (خوارزميات من الصفر)، والبونص (حروف عربية، أو كلمات منعطفة).
+**Optional:** T6 (algorithms from scratch) and the bonuses (Arabic letters, turning words).
 
 ---
 
-## 4. ترتيب الشغل وتقسيمه
+## 4. Order and splitting the work
 
-- **C** هي اللي بعدها.
-- **D** بتمشي بالتوازي، بمصفوفة مكتوبة بإيدك.
-- **E** بتقدر تبلّش من `Grid` الموجود.
-- **F** بتقدر تبلّش بنتيجة `result` مكتوبة بإيدك.
+- **C** is next.
+- **D** can run in parallel, on a hand-typed matrix.
+- **E** can start from the existing `Grid`.
+- **F** can start from a hand-typed `result`.
 
-المناقشة **فردية**، فكل واحد لازم يفهم المشروع كله، مو بس تاسكه.
+The discussion is **individual**, so everyone must understand the whole project,
+not only their own task.
