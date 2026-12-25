@@ -85,3 +85,17 @@ def test_unreadable_picture_is_skipped(tmp_path):
     cv.imwrite(str(tmp_path / "b.png"), np.zeros((8, 8, 3), np.uint8))
     source = video.VideoSource(tmp_path, hold=2)
     assert source.read() is not None
+
+
+def test_picture_on_an_arabic_path(tmp_path):
+    folder = tmp_path / "\u0635\u0648\u0631"
+    folder.mkdir()
+    ok, data = cv.imencode(".png", np.zeros((8, 8, 3), np.uint8))
+    data.tofile(str(folder / "a.png"))
+    assert video.VideoSource(folder, hold=1).read() is not None
+
+
+def test_word_with_a_space(tmp_path):
+    path = tmp_path / "words.txt"
+    path.write_text("ice cream\n")
+    assert load_words(path) == ["ICECREAM"]

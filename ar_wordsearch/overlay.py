@@ -136,7 +136,7 @@ def add_status_bar(image, tracker, fps, times=""):
         cv.rectangle(bar, (x, top), (x + width + 12, top + 26), color, -1)
         cv.putText(bar, text, (x + 6, top + 19), cv.FONT_HERSHEY_SIMPLEX, 0.6,
                    (255, 255, 255), 2)
-    info = f"found {found}/{len(tracker.words)}   state {tracker.state}   FPS {fps:.1f}"
+    info = f"found {found}/{len(tracker.words)}   state {tracker.state}   FPS {fps:.1f}   (r = read again)"
     cv.putText(bar, info, (10, words_height + 24), cv.FONT_HERSHEY_SIMPLEX, 0.6,
                (255, 255, 255), 1)
     cv.putText(bar, times, (10, words_height + 46), cv.FONT_HERSHEY_SIMPLEX, 0.45,

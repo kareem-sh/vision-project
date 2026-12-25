@@ -65,8 +65,8 @@ are not.
 
 - **Idea:** template matching on a normalized letter, with templates from six fonts.
 - **Problem:** look-alike letters. **Options:** matching only, or matching plus a
-  shape feature. **Tried both:** 15 errors without, 14 with (868 letters).
-  **Chosen:** keep the feature.
+  shape feature. After comparing both (15 errors without, 14 with, on 868
+  letters) the feature was kept.
 - **Problem:** reading four orientations took 1.4 to 2 s. **Diagnosis:** one call
   to `matchTemplate` per template. **Solution:** one matrix product, same scores,
   about 10 times faster.
@@ -77,14 +77,15 @@ are not.
 - **Problem:** one misread letter loses a word. **Solution:** a doubtful cell may
   use its 2nd or 3rd letter.
 - **Options tried:** 1 correction always, 2 always, or by word length. All three
-  invented the same number of words (5 of 1189). **Chosen:** by length, safer for
-  short words in principle.
+  invented the same number of words (5 of 1189). After comparing them, tolerance by
+  length was chosen because it is safer for short words in principle.
 - **Accepted:** yes, final version.
 
 ## Task E: tracking
 
-- **Idea:** read the sheet once, then follow it with Lucas-Kanade optical flow
-  (chosen over ORB as simpler; not compared experimentally).
+- **Idea:** read the sheet once, then follow it. **Options:** ORB matching or
+  Lucas-Kanade optical flow. Lucas-Kanade was chosen because the sheet moves
+  little between frames and it is simpler (the two were not measured).
 - **Problem:** another sheet was taken for the same one. **Diagnosis:** with a
   threshold of 0.5 another sheet changed only 3 to 8% of the cells. **Solution:**
   `SAME_CELL` 0.75, another sheet then changes about 85%.
@@ -120,7 +121,8 @@ are not.
 
 ## Bonus B2: turning words
 
-- **Decision:** we do B2; it needs no new letter reader (proposed by Claude Code).
+- **Decision:** after comparing B1 and B2, B2 was chosen because it needs no new
+  letter reader.
 - **Idea:** a word is a path through neighbouring cells, no cell used twice.
 - **Method:** put the words in a trie, then backtrack from every cell; return all
   paths, the one with fewest turns first; key `n` shows the next.
@@ -137,5 +139,10 @@ are not.
   correction were not marked; snapshots contained the drawing; stage times were
   not shown; long word lists did not fit the status bar; one unreadable picture
   ended a folder.
+- **Break tests found, fixed:** a crash when the project path had Arabic letters;
+  the window X button did not quit; no clear message for a missing or empty word
+  file or an unreadable picture; a word written with a space was never found.
+- **Not fixed:** a hard, thin shadow edge across the grid stops detection; a sheet
+  first read from very far stays wrong until `r` is pressed.
 - **Not fixed:** a hand resting on the sheet during the few reading frames gives
   a wrong reading until `r` is pressed.

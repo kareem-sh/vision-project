@@ -4,6 +4,7 @@ Run: python -m ar_wordsearch --source 0 --words words.txt
 """
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -21,7 +22,7 @@ def load_words(path):
     lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
     words = []
     for line in lines:
-        word = line.strip().upper()
+        word = "".join(line.split()).upper()  # "ice cream" -> ICECREAM
         if word != "":  # skip empty lines
             words.append(word)
     return words
@@ -99,7 +100,12 @@ def main():
                         help="bonus B2: words may turn, key n shows other paths")
     args = parser.parse_args()
 
-    words = load_words(args.words)
+    try:
+        words = load_words(args.words)
+    except (OSError, UnicodeError) as error:
+        sys.exit(f"cannot read the words file: {error}")
+    if len(words) == 0:
+        sys.exit("the words file is empty")
     print("words:", ", ".join(words))
     print("keys: q/Esc quit | space pause | s snapshot | r reset | d debug | v view | g flat grid | n next path (--wasla)")
     source = video.VideoSource(args.source)
@@ -136,6 +142,8 @@ def main():
         show(output)
         key = cv.pollKey() & 0xFF  # updates the window without waiting
         timer.add("frame", start)
+        if cv.getWindowProperty(WINDOW, cv.WND_PROP_VISIBLE) < 1:
+            break  # the window was closed with the X button
 
         if key == ord(" "):
             key = cv.waitKey(0) & 0xFF  # paused until the next key
@@ -158,6 +166,8 @@ def main():
 
     source.release()
     cv.destroyAllWindows()
+    if tracker.frames == 0:
+        sys.exit("no frame could be read from the source")
     print(f"median FPS {timer.fps():.1f} | {timer.summary()}")
     if tracker.frames > 0:
         share = 100 * tracker.detections / tracker.frames

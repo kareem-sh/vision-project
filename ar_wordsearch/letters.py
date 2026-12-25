@@ -103,7 +103,7 @@ def load_templates(folder=TEMPLATE_FOLDER):
         return
     features = {}
     for path in sorted(Path(folder).glob("*.png")):
-        strip = cv.imread(str(path), cv.IMREAD_GRAYSCALE)
+        strip = video.read_image(path, cv.IMREAD_GRAYSCALE)
         for i, letter in enumerate(LETTERS):
             picture = normalize_letter(strip[:, i * BOX:(i + 1) * BOX])
             _template_letters.append(letter)

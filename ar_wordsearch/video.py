@@ -37,6 +37,17 @@ def open_capture(source):
     return capture
 
 
+def read_image(path, flags=cv.IMREAD_COLOR):
+    """Like cv.imread, but it also works when the path has Arabic letters."""
+    try:
+        data = np.fromfile(str(path), np.uint8)
+    except OSError:
+        return None
+    if data.size == 0:
+        return None
+    return cv.imdecode(data, flags)
+
+
 class VideoSource:
     """Frames from a camera index, a video file, an image or a folder of images."""
 
@@ -79,7 +90,7 @@ class VideoSource:
             path = self.images.pop(0)  # take the first path out of the list
             if path != self.path:  # decode a still image once, not on every frame
                 self.path = path
-                self.image = cv.imread(str(path))
+                self.image = read_image(path)
             if self.image is not None:  # a file that cannot be decoded is skipped
                 return self.image.copy()  # the caller may draw on it
         return None
