@@ -111,6 +111,21 @@ def flatten(gray, corners, width, height):
     return cv.warpPerspective(gray, H, (width, height)), H
 
 
+def rotate_grid(found, gray, turns):
+    """The same grid seen turned by `turns` quarter turns (counter clockwise).
+
+    Turning the order of the corners turns the flat picture, so cell_center
+    and H_inv stay correct afterwards.
+    """
+    corners = np.roll(found.corners, -turns, axis=0)
+    rows = found.rows
+    cols = found.cols
+    if turns % 2 == 1:
+        rows, cols = cols, rows
+    warped, H = flatten(gray, corners, cols * CELL, rows * CELL)
+    return Grid(corners, H, rows, cols, warped)
+
+
 def count_lines(profile):
     """Number of evenly spaced letter lines in an ink profile, or 0 if not a grid."""
     size = len(profile)
