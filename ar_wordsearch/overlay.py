@@ -12,18 +12,39 @@ FAST_MOVE = 20    # pixels: above this do not smooth, the lines would lag
 BAR_HEIGHT = 70
 
 
+def cell_middle(cell):
+    """(x, y) of the middle of a (row, col) cell on the flat grid."""
+    row, col = cell
+    return col * grid.CELL + grid.CELL // 2, row * grid.CELL + grid.CELL // 2
+
+
+def mark_direction(canvas, cells, number):
+    """For turning words: the word number at the start, an arrow at the end."""
+    cv.arrowedLine(canvas, cell_middle(cells[-2]), cell_middle(cells[-1]), (255, 255, 255),
+                   3, cv.LINE_AA, tipLength=0.4)
+    x, y = cell_middle(cells[0])
+    cv.circle(canvas, (x, y), grid.CELL // 5, (255, 255, 255), -1, cv.LINE_AA)
+    cv.putText(canvas, str(number), (x - 7, y + 7), cv.FONT_HERSHEY_SIMPLEX, 0.6, (40, 40, 40), 2)
+
+
 def make_canvas(rows, cols, results):
     """The lines of the found words on a black image as big as the flat grid."""
     canvas = np.zeros((rows * grid.CELL, cols * grid.CELL, 3), np.uint8)
     for i in range(len(results)):
         if not results[i]["found"]:
             continue
-        first_row, first_col = results[i]["cells"][0]
-        last_row, last_col = results[i]["cells"][-1]
-        start = (first_col * grid.CELL + grid.CELL // 2, first_row * grid.CELL + grid.CELL // 2)
-        end = (last_col * grid.CELL + grid.CELL // 2, last_row * grid.CELL + grid.CELL // 2)
-        # a thick line in OpenCV already has round ends
-        cv.line(canvas, start, end, COLORS[i % len(COLORS)], grid.CELL // 2, cv.LINE_AA)
+        cells = results[i]["cells"]
+        wasla = "paths" in results[i]
+        thickness = grid.CELL // 2
+        if wasla:  # thinner, so that neighbouring parts of a path stay separate
+            thickness = grid.CELL // 5
+        # cell to cell, so a path that turns is drawn too
+        for j in range(1, len(cells)):
+            # a thick line in OpenCV already has round ends
+            cv.line(canvas, cell_middle(cells[j - 1]), cell_middle(cells[j]),
+                    COLORS[i % len(COLORS)], thickness, cv.LINE_AA)
+        if wasla and len(cells) > 1:
+            mark_direction(canvas, cells, i + 1)
     return canvas
 
 
@@ -92,6 +113,8 @@ def add_status_bar(image, tracker, fps):
             color = COLORS[i % len(COLORS)]
             found += 1
         text = tracker.words[i]
+        if tracker.wasla:  # the same number as at the start of its path
+            text = f"{i + 1} {text}"
         (width, height), base = cv.getTextSize(text, cv.FONT_HERSHEY_SIMPLEX, 0.6, 2)
         cv.rectangle(bar, (x, 8), (x + width + 12, 34), color, -1)
         cv.putText(bar, text, (x + 6, 27), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)

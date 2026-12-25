@@ -5,7 +5,7 @@ import sys
 import cv2 as cv
 import numpy as np
 
-from ar_wordsearch import overlay, search, tracking, video
+from ar_wordsearch import overlay, paths, search, tracking, video
 from tests.synthetic import camera_frame
 
 WORDS = open("words.txt").read().split()
@@ -96,9 +96,36 @@ def test_mirrored_sheet_needs_the_flip():
             assert exact < 3
 
 
+def test_turning_words_upright_and_upside_down():
+    page = cv.imread("data/sheets/wasla_10x10.png")
+    words = open("data/sheets/wasla_10x10_words.txt").read().split()
+    height, width = page.shape[:2]
+    frame = np.full((720, 1280, 3), 120, np.uint8)
+    scale = 650 / height
+    small = cv.resize(page, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
+    frame[35:35 + small.shape[0], 400:400 + small.shape[1]] = small
+    for image in [frame, cv.rotate(frame, cv.ROTATE_180)]:
+        tracker = tracking.Tracker(words, wasla=True)
+        painter = overlay.Overlay()
+        for i in range(14):
+            tracker.update(image)
+        assert found_words(tracker) == words[:-1]  # everything except ROBOT
+        before = painter.draw(image.copy(), tracker)
+        assert not np.array_equal(before, image)
+
+
+def test_next_path_changes_the_picture():
+    matrix = [list("ABC"), list("XBX"), list("XXX")]
+    results = paths.search_words(matrix, ["ABC"])
+    first = overlay.make_canvas(3, 3, results)
+    changed = paths.show_next_path(results)
+    assert changed is not results
+    assert not np.array_equal(first, overlay.make_canvas(3, 3, changed))
+
+
 def test_application_command_runs(tmp_path):
     command = [sys.executable, "-m", "ar_wordsearch", "--help"]
     done = subprocess.run(command, capture_output=True, text=True)
     assert done.returncode == 0
-    for option in ["--source", "--words", "--mirror", "--debug"]:
+    for option in ["--source", "--words", "--mirror", "--debug", "--wasla"]:
         assert option in done.stdout

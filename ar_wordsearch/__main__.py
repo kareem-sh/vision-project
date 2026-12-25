@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 
-from . import overlay, tracking, video
+from . import overlay, paths, tracking, video
 
 WINDOW = "AR Word Search"
 VIEWS = ("color", "otsu", "adaptive")
@@ -78,14 +78,16 @@ def main():
     parser.add_argument("--mirror", action="store_true",
                         help="flip the frame, for webcams that show a mirror image")
     parser.add_argument("--debug", action="store_true", help="show grid, points and letters")
+    parser.add_argument("--wasla", action="store_true",
+                        help="bonus B2: words may turn, key n shows other paths")
     args = parser.parse_args()
 
     words = load_words(args.words)
     print("words:", ", ".join(words))
-    print("keys: q/Esc quit | space pause | s snapshot | r reset | d debug | v view | g flat grid")
+    print("keys: q/Esc quit | space pause | s snapshot | r reset | d debug | v view | g flat grid | n next path (--wasla)")
     source = video.VideoSource(args.source)
     timer = video.Timer()
-    tracker = tracking.Tracker(words)
+    tracker = tracking.Tracker(words, args.wasla)
     painter = overlay.Overlay()
     debug = args.debug
     view = 0
@@ -130,6 +132,8 @@ def main():
             debug = not debug
         if key == ord("v"):
             view = (view + 1) % len(VIEWS)
+        if key == ord("n") and args.wasla:
+            tracker.results = paths.show_next_path(tracker.results)
         if key == ord("g"):
             show_flat = not show_flat
             if not show_flat:

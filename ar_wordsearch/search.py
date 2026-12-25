@@ -1,5 +1,5 @@
 """Task D: find the words in the letter matrix, and find which way is up."""
-from . import grid, letters
+from . import grid, letters, paths
 
 # (row step, column step): the eight directions
 DIRECTIONS = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)]
@@ -128,7 +128,7 @@ def count_found(matrix, words):
     return found
 
 
-def read_turn(found, gray, turns, words):
+def read_turn(found, gray, turns, words, wasla=False):
     """Read the grid turned by `turns` quarter turns.
 
     Returns (key, turns, (letters, confidence, candidates)).
@@ -140,7 +140,14 @@ def read_turn(found, gray, turns, words):
     for row in confidence:
         total += sum(row)
     mean = total / (turned.rows * turned.cols)
-    key = (count_found(matrix, words), mean)
+    if wasla:  # turning words are not straight lines: count them as paths
+        number = 0
+        for result in paths.search_words(matrix, words):
+            if result["found"]:
+                number += 1
+    else:
+        number = count_found(matrix, words)
+    key = (number, mean)
     return key, turns, (matrix, confidence, candidates)
 
 
@@ -153,14 +160,14 @@ def best_turn(tries):
     return best
 
 
-def find_orientation(found, gray, words):
+def find_orientation(found, gray, words, wasla=False):
     """Read the grid turned 0, 90, 180 and 270 degrees and keep the best one.
 
     Returns (turned grid, letters, confidence, candidates).
     """
     tries = []
     for turns in range(4):
-        tries.append(read_turn(found, gray, turns, words))
+        tries.append(read_turn(found, gray, turns, words, wasla))
     key, turns, reading = best_turn(tries)
     matrix, confidence, candidates = reading
     return grid.rotate_grid(found, gray, turns), matrix, confidence, candidates

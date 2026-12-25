@@ -5,7 +5,7 @@ States: SEARCH -> LOCK -> READ -> TRACK -> LOST -> SEARCH
 import cv2 as cv
 import numpy as np
 
-from . import grid, letters, search, video
+from . import grid, letters, paths, search, video
 
 STILL = 10           # pixels: corners that move less than this are "still"
 LOCK_FRAMES = 3      # still detections in a row before reading
@@ -118,8 +118,9 @@ def vote(reads):
 
 
 class Tracker:
-    def __init__(self, words):
+    def __init__(self, words, wasla=False):
         self.words = words
+        self.wasla = wasla       # bonus B2: words may turn
         letters.load_templates()  # at start, not during the first reading
         self.reset()
 
@@ -320,7 +321,8 @@ class Tracker:
         if len(self.reads) == 0:  # first decide which way is up
             # one turn per frame, so the video does not freeze
             turns = len(self.tries)
-            self.tries.append(search.read_turn(self.grid, gray, turns, self.words))
+            self.tries.append(search.read_turn(self.grid, gray, turns, self.words,
+                                               self.wasla))
             if len(self.tries) < 4:
                 return
             key, turns, reading = search.best_turn(self.tries)
@@ -335,7 +337,10 @@ class Tracker:
         if len(self.reads) >= READ_FRAMES:
             matrix, confidence, candidates = vote(self.reads)
             self.letters = matrix
-            self.results = search.search_words(matrix, candidates, self.words)
+            if self.wasla:  # exact only: tolerance on free paths would invent words
+                self.results = paths.search_words(matrix, self.words)
+            else:
+                self.results = search.search_words(matrix, candidates, self.words)
             self.reference = view  # already the flat picture of this frame
             self.covered = np.zeros((self.grid.rows, self.grid.cols), bool)
             self.changes = 0

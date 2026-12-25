@@ -40,7 +40,7 @@ def open_capture(source):
 class VideoSource:
     """Frames from a camera index, a video file, an image or a folder of images."""
 
-    def __init__(self, source, hold=300):
+    def __init__(self, source, hold=1500):
         source = str(source)
         path = Path(source)
         self.capture = None
