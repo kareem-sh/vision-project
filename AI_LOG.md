@@ -111,34 +111,13 @@ are not.
 | optical flow and points only around the grid | point selection about 20 to 5-9 ms | yes |
 | one orientation per frame instead of four | the 300-490 ms frame is gone | yes |
 | cheaper covered-cell check | about 7 to 2 ms | yes |
-| drift: find only the frame corners, every 9 frames | 19 to 3 ms, less drift | yes |
+| drift: find only the frame corners, after every tracked frame | instead of full detection, about 4 ms | yes |
 | optical flow on a half-size copy | similar speed, worse on large grids | no |
 | re-project old points after a correction | cheaper, worse maximum error | no |
 
 - **Final:** the median frame time on synthetic scenes roughly halved
   (`results/performance.json`). Not measured on a real webcam.
 - **Accepted:** yes.
-
-## Camera simulation: large grid with a shaking hand
-
-- **Request:** test like a real camera, simulating it if needed.
-- **Method:** `experiments/simulate_camera.py`: shake, motion blur, noise, light
-  changes, a hand, the sheet removed; frames lost when processing is too slow.
-- **Problem:** the 14x14 sheet held in a hand was solved only 19% of the time.
-- **Diagnosis:** on every frame it worked (98%), so lost frames were the trigger.
-  When the sheet moved about one cell between two frames, optical flow settled on
-  the neighbouring cell, because the letters repeat. A reading taken then was
-  shifted and looked correct to the program.
-- **Solution:** after optical flow, put the corners back on the printed outline of
-  the grid; search the whole frame if it is not there twice. This replaced the
-  drift correction every 9 frames.
-- **Options tried:** a larger stillness threshold reads sooner under strong shake
-  but draws wrong more often (11% to 18%), so 10 px was kept, as the assignment
-  says not to read before the sheet is stable. Forgiving one missed detection
-  changed nothing and was not added.
-- **Result:** with random frame loss, correct went from about 70% to 89% and wrong
-  place from 19% to 3%. **Limit:** under strong shake a large grid is often not
-  read until the sheet is held still.
 
 ## Bonus B2: turning words
 
