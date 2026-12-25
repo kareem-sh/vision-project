@@ -1,0 +1,17 @@
+{
+  "cells": 868,
+  "errors": 14,
+  "accuracy": {
+    "example": 1.0,
+    "clean": 1.0,
+    "blur": 1.0,
+    "motion": 1.0,
+    "noise": 1.0,
+    "small": 1.0,
+    "tiny": 1.0,
+    "rotate": 0.9744,
+    "rotate12": 0.8462,
+    "all": 0.9839,
+    "top3": 0.9965
+  }
+}
