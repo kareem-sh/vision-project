@@ -24,12 +24,14 @@ def all_lines(matrix, length):
     """Every straight line of `length` cells in the grid."""
     rows = len(matrix)
     cols = len(matrix[0])
+    lines = []
     for row in range(rows):
         for col in range(cols):
             for direction in DIRECTIONS:
                 cells = word_cells(rows, cols, row, col, direction, length)
                 if cells is not None:
-                    yield cells  # give one line, continue here for the next
+                    lines.append(cells)
+    return lines
 
 
 def find_exact(matrix, word):

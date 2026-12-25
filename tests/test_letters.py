@@ -28,7 +28,8 @@ def test_three_different_candidates_best_first():
     best = letters.read_cell(strip[:, 0:64])  # the letter A
     assert len(best) == 3
     assert best[0][0] == "A"
-    assert len({letter for letter, score in best}) == 3
+    names = [best[0][0], best[1][0], best[2][0]]
+    assert len(set(names)) == 3
     assert best[0][1] >= best[1][1] >= best[2][1]
 
 
