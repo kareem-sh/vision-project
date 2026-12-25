@@ -5,7 +5,7 @@ like with a real camera. Each frame is stored as JPEG and decoded in the loop,
 like an MJPG webcam.
 
 Run: python -m experiments.simulate_camera
-(first: python tools/make_sheets.py is not needed, the sheets are in data/sheets)
+The sheets it uses are in data/sheets.
 """
 import json
 import sys
