@@ -316,6 +316,7 @@ class Tracker:
         sharpness = cv.Laplacian(view, cv.CV_64F).var()
         self.best_sharpness = max(self.best_sharpness, sharpness)
         if sharpness < 0.5 * self.best_sharpness:
+            self.best_sharpness *= 0.9  # if it stays like this, accept it after a while
             return
 
         if len(self.reads) == 0:  # first decide which way is up

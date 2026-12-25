@@ -75,15 +75,14 @@ class VideoSource:
                 return frame
             return None
 
-        if len(self.images) == 0:
-            return None
-        path = self.images.pop(0)  # take the first path out of the list
-        if path != self.path:  # decode a still image once, not on every frame
-            self.path = path
-            self.image = cv.imread(str(path))
-        if self.image is None:  # the file could not be decoded
-            return None
-        return self.image.copy()  # the caller may draw on it
+        while len(self.images) > 0:
+            path = self.images.pop(0)  # take the first path out of the list
+            if path != self.path:  # decode a still image once, not on every frame
+                self.path = path
+                self.image = cv.imread(str(path))
+            if self.image is not None:  # a file that cannot be decoded is skipped
+                return self.image.copy()  # the caller may draw on it
+        return None
 
     def release(self):
         if self.capture is not None:

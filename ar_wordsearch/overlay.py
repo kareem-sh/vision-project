@@ -9,7 +9,7 @@ COLORS = [(60, 70, 235), (230, 130, 40), (80, 180, 40), (20, 160, 245), (180, 70
           (140, 170, 20), (150, 70, 235), (40, 120, 150), (200, 200, 60), (90, 90, 200)]
 SMOOTH = 0.5      # part of the previous corners kept, against shaking
 FAST_MOVE = 20    # pixels: above this do not smooth, the lines would lag
-BAR_HEIGHT = 70
+BAR_HEIGHT = 92     # status bar with one row of words
 
 
 def cell_middle(cell):
@@ -101,24 +101,44 @@ class Overlay:
         return image
 
 
-def add_status_bar(image, tracker, fps):
-    """A bar under the video: the words, the state and the FPS."""
-    bar = np.zeros((BAR_HEIGHT, image.shape[1], 3), np.uint8)
-    bar[:] = (60, 40, 30)
+def add_status_bar(image, tracker, fps, times=""):
+    """A bar under the video: the words, the state, the FPS and the stage times.
+
+    A word ending with "?" was found by correcting doubtful letters.
+    """
+    words = []  # (text, color, x, row)
     found = 0
     x = 10
+    row = 0
     for i in range(len(tracker.words)):
         color = (130, 130, 130)  # not found (or not read yet)
-        if i < len(tracker.results) and tracker.results[i]["found"]:
-            color = COLORS[i % len(COLORS)]
-            found += 1
         text = tracker.words[i]
         if tracker.wasla:  # the same number as at the start of its path
             text = f"{i + 1} {text}"
-        (width, height), base = cv.getTextSize(text, cv.FONT_HERSHEY_SIMPLEX, 0.6, 2)
-        cv.rectangle(bar, (x, 8), (x + width + 12, 34), color, -1)
-        cv.putText(bar, text, (x + 6, 27), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+        if i < len(tracker.results) and tracker.results[i]["found"]:
+            color = COLORS[i % len(COLORS)]
+            found += 1
+            if len(tracker.results[i]["corrected"]) > 0:
+                text = text + " ?"
+        width = cv.getTextSize(text, cv.FONT_HERSHEY_SIMPLEX, 0.6, 2)[0][0]
+        if x + width + 12 > image.shape[1] and x > 10:  # no room: next row
+            x = 10
+            row += 1
+        words.append((text, color, x, row))
         x += width + 20
+
+    words_height = 34 * (row + 1)
+    bar = np.zeros((words_height + BAR_HEIGHT - 34, image.shape[1], 3), np.uint8)
+    bar[:] = (60, 40, 30)
+    for text, color, x, row in words:
+        width = cv.getTextSize(text, cv.FONT_HERSHEY_SIMPLEX, 0.6, 2)[0][0]
+        top = 8 + 34 * row
+        cv.rectangle(bar, (x, top), (x + width + 12, top + 26), color, -1)
+        cv.putText(bar, text, (x + 6, top + 19), cv.FONT_HERSHEY_SIMPLEX, 0.6,
+                   (255, 255, 255), 2)
     info = f"found {found}/{len(tracker.words)}   state {tracker.state}   FPS {fps:.1f}"
-    cv.putText(bar, info, (10, 58), cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
+    cv.putText(bar, info, (10, words_height + 24), cv.FONT_HERSHEY_SIMPLEX, 0.6,
+               (255, 255, 255), 1)
+    cv.putText(bar, times, (10, words_height + 46), cv.FONT_HERSHEY_SIMPLEX, 0.45,
+               (200, 200, 200), 1)
     return np.vstack([image, bar])

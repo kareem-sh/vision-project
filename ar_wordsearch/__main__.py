@@ -3,6 +3,7 @@
 Run: python -m ar_wordsearch --source 0 --words words.txt
 """
 import argparse
+import json
 import time
 from pathlib import Path
 
@@ -17,7 +18,7 @@ SNAPSHOTS = Path("snapshots")
 
 
 def load_words(path):
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
     words = []
     for line in lines:
         word = line.strip().upper()
@@ -63,11 +64,27 @@ def show(image):
     cv.imshow(WINDOW, image)
 
 
-def save_snapshot(frame):
+def save_snapshot(frame, output, tracker):
+    """The clean frame, the picture on screen, and what was read (JSON)."""
     SNAPSHOTS.mkdir(exist_ok=True)
-    path = SNAPSHOTS / f"snapshot_{int(time.time() * 1000)}.png"
-    cv.imwrite(str(path), frame)
-    print(f"saved {path}")
+    name = f"snapshot_{int(time.time() * 1000)}"
+    cv.imwrite(str(SNAPSHOTS / f"{name}.png"), frame)
+    cv.imwrite(str(SNAPSHOTS / f"{name}_solved.png"), output)
+
+    rows = []
+    found = []
+    corrected = []
+    if len(tracker.results) > 0:
+        for row in tracker.letters:
+            rows.append("".join(row))
+    for result in tracker.results:
+        if result["found"]:
+            found.append(result["word"])
+        if len(result["corrected"]) > 0:
+            corrected.append(result["word"])
+    data = {"letters": rows, "found": found, "corrected": corrected}
+    (SNAPSHOTS / f"{name}.json").write_text(json.dumps(data, indent=2))
+    print(f"saved {SNAPSHOTS / name}")
 
 
 def main():
@@ -111,7 +128,7 @@ def main():
         painter.draw(output, tracker)
         if debug:
             draw_debug(output, tracker)
-        output = overlay.add_status_bar(output, tracker, timer.fps())
+        output = overlay.add_status_bar(output, tracker, timer.fps(), timer.summary())
         timer.add("draw", draw_start)
 
         if show_flat and tracker.grid is not None:
@@ -125,7 +142,7 @@ def main():
         if key in (ord("q"), 27):  # 27 is Esc
             break
         if key == ord("s"):
-            save_snapshot(output)
+            save_snapshot(frame, output, tracker)
         if key == ord("r"):
             tracker.reset()
         if key == ord("d"):
