@@ -1,0 +1,13 @@
+{
+  "smallest_cell_px": 16.6,
+  "strongest_tilt_edge_ratio": 0.6,
+  "rotations_all_words": 12,
+  "video": {
+    "median_fps": 23.6,
+    "slowest_frame_ms": 199,
+    "detection_share_still": 0.033,
+    "median_corner_error_px": 0.59,
+    "max_corner_error_px": 9.25,
+    "frames_tracked": 233
+  }
+}

@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 
-from . import grid, video
+from . import overlay, tracking, video
 
 WINDOW = "AR Word Search"
 VIEWS = ("color", "otsu", "adaptive")
@@ -37,21 +37,28 @@ def apply_view(frame, view):
     return cv.cvtColor(binary, cv.COLOR_GRAY2BGR)
 
 
-def draw_grid(image, found):
-    """Outline of the grid and the center of every cell."""
-    cv.polylines(image, [found.corners.astype(np.int32)], True, (0, 0, 255), 2)
-    for row in range(found.rows):
-        for col in range(found.cols):
-            x, y = found.cell_center(row, col)
-            cv.circle(image, (int(x), int(y)), 3, (0, 180, 0), -1)
+def draw_debug(image, tracker):
+    """Grid outline, tracked points and the letter read in every cell."""
+    if tracker.grid is None or tracker.state == "SEARCH":
+        return
+    cv.polylines(image, [tracker.grid.corners.astype(np.int32)], True, (0, 0, 255), 2)
+    if tracker.points is not None:
+        for x, y in tracker.points:
+            cv.circle(image, (int(x), int(y)), 2, (0, 255, 255), -1)
+    for row in range(tracker.grid.rows):
+        for col in range(tracker.grid.cols):
+            x, y = tracker.grid.cell_center(row, col)
+            text = "."
+            if len(tracker.results) > 0:
+                text = tracker.letters[row][col]
+            cv.putText(image, text, (int(x), int(y)), cv.FONT_HERSHEY_SIMPLEX, 0.5,
+                       (0, 140, 0), 2)
 
 
-def show(image, text):
+def show(image):
     # shrunk for display only; processing uses the full frame
-    scale = min(1, 1280 / image.shape[1], 720 / image.shape[0])
+    scale = min(1, 1280 / image.shape[1], 800 / image.shape[0])
     image = cv.resize(image, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
-    cv.putText(image, text, (10, 30), cv.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 4)
-    cv.putText(image, text, (10, 30), cv.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 1)
     cv.imshow(WINDOW, image)
 
 
@@ -67,12 +74,19 @@ def main():
     parser.add_argument("--source", default="0",
                         help="camera index, video file, image or image folder")
     parser.add_argument("--words", default="words.txt", help="one word per line")
+    parser.add_argument("--mirror", action="store_true",
+                        help="flip the frame, for webcams that show a mirror image")
+    parser.add_argument("--debug", action="store_true", help="show grid, points and letters")
     args = parser.parse_args()
 
-    print("words:", ", ".join(load_words(args.words)))
-    print("keys: q/Esc quit | space pause | s snapshot | v view | g flat grid")
+    words = load_words(args.words)
+    print("words:", ", ".join(words))
+    print("keys: q/Esc quit | space pause | s snapshot | r reset | d debug | v view | g flat grid")
     source = video.VideoSource(args.source)
     timer = video.Timer()
+    tracker = tracking.Tracker(words)
+    painter = overlay.Overlay()
+    debug = args.debug
     view = 0
     show_flat = False
 
@@ -81,24 +95,25 @@ def main():
         frame = source.read()
         if frame is None:
             break
+        if args.mirror:  # before everything else: mirrored letters cannot be read
+            frame = cv.flip(frame, 1)
         timer.add("capture", start)
 
-        process_start = time.perf_counter()
+        track_start = time.perf_counter()
+        tracker.update(frame)
+        timer.add("track", track_start)
+
+        draw_start = time.perf_counter()
         output = apply_view(frame, VIEWS[view]).copy()  # never draw on the frame
-        timer.add("process", process_start)
+        painter.draw(output, tracker)
+        if debug:
+            draw_debug(output, tracker)
+        output = overlay.add_status_bar(output, tracker, timer.fps())
+        timer.add("draw", draw_start)
 
-        grid_start = time.perf_counter()
-        found = grid.detect_grid(frame)
-        timer.add("grid", grid_start)
-
-        status = "no grid"
-        if found is not None:
-            draw_grid(output, found)
-            status = f"grid {found.rows}x{found.cols}"
-            if show_flat:
-                cv.imshow("Flat grid", found.warped)
-
-        show(output, f"FPS {timer.fps():.1f}  view: {VIEWS[view]}  {status}")
+        if show_flat and tracker.grid is not None:
+            cv.imshow("Flat grid", tracker.flat_view(video.to_gray(frame)))
+        show(output)
         key = cv.waitKey(1) & 0xFF
         timer.add("frame", start)
 
@@ -107,7 +122,11 @@ def main():
         if key in (ord("q"), 27):  # 27 is Esc
             break
         if key == ord("s"):
-            save_snapshot(frame)
+            save_snapshot(output)
+        if key == ord("r"):
+            tracker.reset()
+        if key == ord("d"):
+            debug = not debug
         if key == ord("v"):
             view = (view + 1) % len(VIEWS)
         if key == ord("g"):
@@ -118,6 +137,9 @@ def main():
     source.release()
     cv.destroyAllWindows()
     print(f"median FPS {timer.fps():.1f} | {timer.summary()}")
+    if tracker.frames > 0:
+        share = 100 * tracker.detections / tracker.frames
+        print(f"full detection on {share:.0f}% of {tracker.frames} frames")
 
 
 if __name__ == "__main__":
