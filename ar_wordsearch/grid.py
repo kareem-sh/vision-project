@@ -7,7 +7,7 @@ from . import video
 CELL = 64             # side of one cell in the flattened grid
 DETECT_WIDTH = 640    # contours are searched on a copy this wide
 TEST_SIZE = 640       # side of the square used to count rows and columns
-MIN_AREA = 0.015      # a grid covers at least this part of the frame
+MIN_AREA = 0.005      # a grid covers at least this part of the frame
 MIN_LINES = 8
 MAX_LINES = 16
 
