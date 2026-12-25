@@ -46,5 +46,6 @@ and JSON in `snapshots/`), `r` reset, `d` debug, `v` view, `g` flat grid,
     python -m experiments.evaluate_letters      letter accuracy
     python -m experiments.compare_preprocessing filters and thresholds
     python -m experiments.robustness            distance, tilt, rotation, speed
+    python -m experiments.simulate_camera       hand held camera: shake, blur, a hand
 
 The numbers are written to `results/`.
