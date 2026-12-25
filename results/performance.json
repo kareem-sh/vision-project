@@ -1,0 +1,1028 @@
+{
+  "machine": "i5-12450H, Windows 11, Balanced power plan, OpenCV 4.10.0, NumPy 2.2.6",
+  "note": "In-memory 1280x720 synthetic frames with noise (example2 is 1280x960), display window open, two alternating runs stored separately. Before uses waitKey(1), after uses pollKey, as each app does. Camera capture time is not included.",
+  "before": [
+    {
+      "small": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 51.84,
+          "median": 42.5,
+          "p95": 98.45,
+          "max": 337.59
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 36.66,
+            "median": 36.66,
+            "p95": 36.66,
+            "max": 36.66
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 51.96,
+            "median": 51.96,
+            "p95": 68.16,
+            "max": 69.96
+          },
+          "READ": {
+            "n": 5,
+            "mean": 135.75,
+            "median": 85.44,
+            "p95": 280.06,
+            "max": 323.15
+          },
+          "TRACK": {
+            "n": 232,
+            "mean": 25.02,
+            "median": 16.76,
+            "p95": 43.7,
+            "max": 146.56
+          }
+        },
+        "corner_error_px": {
+          "median": 0.927,
+          "p95": 3.263,
+          "max": 3.49
+        }
+      },
+      "medium": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 56.28,
+          "median": 49.81,
+          "p95": 85.75,
+          "max": 325.69
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 38.14,
+            "median": 38.14,
+            "p95": 38.14,
+            "max": 38.14
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 54.34,
+            "median": 54.34,
+            "p95": 71.68,
+            "max": 73.61
+          },
+          "READ": {
+            "n": 5,
+            "mean": 123.81,
+            "median": 75.46,
+            "p95": 267.48,
+            "max": 312.49
+          },
+          "TRACK": {
+            "n": 232,
+            "mean": 24.4,
+            "median": 16.95,
+            "p95": 45.57,
+            "max": 119.08
+          }
+        },
+        "corner_error_px": {
+          "median": 0.814,
+          "p95": 1.511,
+          "max": 2.43
+        }
+      },
+      "big": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 60.43,
+          "median": 54.99,
+          "p95": 82.91,
+          "max": 308.9
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 46.42,
+            "median": 46.42,
+            "p95": 46.42,
+            "max": 46.42
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 58.49,
+            "median": 58.49,
+            "p95": 71.74,
+            "max": 73.21
+          },
+          "READ": {
+            "n": 5,
+            "mean": 114.06,
+            "median": 68.11,
+            "p95": 254.52,
+            "max": 298.98
+          },
+          "TRACK": {
+            "n": 232,
+            "mean": 23.58,
+            "median": 16.68,
+            "p95": 44.3,
+            "max": 106.26
+          }
+        },
+        "corner_error_px": {
+          "median": 0.604,
+          "p95": 0.701,
+          "max": 0.73
+        }
+      },
+      "empty": {
+        "frame_ms": {
+          "n": 60,
+          "mean": 31.27,
+          "median": 31.06,
+          "p95": 36.11,
+          "max": 38.55
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 60,
+            "mean": 20.47,
+            "median": 20.52,
+            "p95": 24.27,
+            "max": 27.07
+          }
+        }
+      },
+      "lost": {
+        "frame_ms": {
+          "n": 50,
+          "mean": 45.85,
+          "median": 34.13,
+          "p95": 76.45,
+          "max": 322.43
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 19,
+            "mean": 19.88,
+            "median": 18.48,
+            "p95": 26.47,
+            "max": 31.73
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 48.6,
+            "median": 48.6,
+            "p95": 62.34,
+            "max": 63.87
+          },
+          "READ": {
+            "n": 5,
+            "mean": 115.39,
+            "median": 64.28,
+            "p95": 265.13,
+            "max": 312.66
+          },
+          "TRACK": {
+            "n": 13,
+            "mean": 18.01,
+            "median": 11.05,
+            "p95": 33.94,
+            "max": 34.39
+          },
+          "LOST": {
+            "n": 11,
+            "mean": 18.19,
+            "median": 17.8,
+            "p95": 20.11,
+            "max": 20.86
+          }
+        }
+      },
+      "example2": {
+        "frame_ms": {
+          "n": 150,
+          "mean": 68.0,
+          "median": 56.0,
+          "p95": 106.17,
+          "max": 467.69
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 51.55,
+            "median": 51.55,
+            "p95": 51.55,
+            "max": 51.55
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 69.32,
+            "median": 69.32,
+            "p95": 88.01,
+            "max": 90.09
+          },
+          "READ": {
+            "n": 5,
+            "mean": 163.09,
+            "median": 86.56,
+            "p95": 381.97,
+            "max": 450.76
+          },
+          "TRACK": {
+            "n": 142,
+            "mean": 28.11,
+            "median": 17.27,
+            "p95": 51.93,
+            "max": 147.06
+          }
+        }
+      }
+    },
+    {
+      "small": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 52.88,
+          "median": 46.42,
+          "p95": 90.27,
+          "max": 318.62
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 35.16,
+            "median": 35.16,
+            "p95": 35.16,
+            "max": 35.16
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 50.19,
+            "median": 50.19,
+            "p95": 64.77,
+            "max": 66.39
+          },
+          "READ": {
+            "n": 5,
+            "mean": 124.34,
+            "median": 82.2,
+            "p95": 262.78,
+            "max": 307.3
+          },
+          "TRACK": {
+            "n": 232,
+            "mean": 25.79,
+            "median": 18.38,
+            "p95": 46.15,
+            "max": 136.98
+          }
+        },
+        "corner_error_px": {
+          "median": 0.927,
+          "p95": 3.263,
+          "max": 3.49
+        }
+      },
+      "medium": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 59.4,
+          "median": 51.72,
+          "p95": 82.31,
+          "max": 336.64
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 49.34,
+            "median": 49.34,
+            "p95": 49.34,
+            "max": 49.34
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 53.64,
+            "median": 53.64,
+            "p95": 62.91,
+            "max": 63.94
+          },
+          "READ": {
+            "n": 5,
+            "mean": 121.79,
+            "median": 68.7,
+            "p95": 276.08,
+            "max": 325.0
+          },
+          "TRACK": {
+            "n": 232,
+            "mean": 26.23,
+            "median": 17.77,
+            "p95": 47.37,
+            "max": 129.25
+          }
+        },
+        "corner_error_px": {
+          "median": 0.814,
+          "p95": 1.511,
+          "max": 2.43
+        }
+      },
+      "big": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 64.83,
+          "median": 57.49,
+          "p95": 90.16,
+          "max": 353.44
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 43.74,
+            "median": 43.74,
+            "p95": 43.74,
+            "max": 43.74
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 62.16,
+            "median": 62.16,
+            "p95": 80.63,
+            "max": 82.69
+          },
+          "READ": {
+            "n": 5,
+            "mean": 123.12,
+            "median": 69.27,
+            "p95": 286.8,
+            "max": 339.1
+          },
+          "TRACK": {
+            "n": 232,
+            "mean": 25.81,
+            "median": 17.55,
+            "p95": 46.94,
+            "max": 127.66
+          }
+        },
+        "corner_error_px": {
+          "median": 0.604,
+          "p95": 0.701,
+          "max": 0.73
+        }
+      },
+      "empty": {
+        "frame_ms": {
+          "n": 60,
+          "mean": 32.48,
+          "median": 32.04,
+          "p95": 37.7,
+          "max": 41.71
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 60,
+            "mean": 20.67,
+            "median": 20.29,
+            "p95": 23.64,
+            "max": 25.67
+          }
+        }
+      },
+      "lost": {
+        "frame_ms": {
+          "n": 50,
+          "mean": 52.81,
+          "median": 40.84,
+          "p95": 84.01,
+          "max": 330.08
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 19,
+            "mean": 22.05,
+            "median": 20.9,
+            "p95": 26.87,
+            "max": 35.24
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 55.39,
+            "median": 55.39,
+            "p95": 72.28,
+            "max": 74.15
+          },
+          "READ": {
+            "n": 5,
+            "mean": 119.96,
+            "median": 68.48,
+            "p95": 270.37,
+            "max": 318.39
+          },
+          "TRACK": {
+            "n": 13,
+            "mean": 21.9,
+            "median": 15.99,
+            "p95": 36.06,
+            "max": 37.2
+          },
+          "LOST": {
+            "n": 11,
+            "mean": 21.83,
+            "median": 22.99,
+            "p95": 25.71,
+            "max": 26.64
+          }
+        }
+      },
+      "example2": {
+        "frame_ms": {
+          "n": 150,
+          "mean": 70.81,
+          "median": 53.62,
+          "p95": 114.76,
+          "max": 468.14
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 51.22,
+            "median": 51.22,
+            "p95": 51.22,
+            "max": 51.22
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 75.27,
+            "median": 75.27,
+            "p95": 97.18,
+            "max": 99.61
+          },
+          "READ": {
+            "n": 5,
+            "mean": 169.78,
+            "median": 94.23,
+            "p95": 383.78,
+            "max": 450.72
+          },
+          "TRACK": {
+            "n": 142,
+            "mean": 30.7,
+            "median": 17.42,
+            "p95": 51.25,
+            "max": 165.33
+          }
+        }
+      }
+    }
+  ],
+  "after": [
+    {
+      "small": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 26.36,
+          "median": 22.08,
+          "p95": 42.77,
+          "max": 110.46
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 38.31,
+            "median": 38.31,
+            "p95": 38.31,
+            "max": 38.31
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 41.96,
+            "median": 41.96,
+            "p95": 43.03,
+            "max": 43.15
+          },
+          "READ": {
+            "n": 8,
+            "mean": 72.45,
+            "median": 74.92,
+            "p95": 78.66,
+            "max": 78.74
+          },
+          "TRACK": {
+            "n": 229,
+            "mean": 11.52,
+            "median": 7.47,
+            "p95": 24.85,
+            "max": 29.35
+          }
+        },
+        "corner_error_px": {
+          "median": 0.772,
+          "p95": 3.33,
+          "max": 3.76
+        }
+      },
+      "medium": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 29.02,
+          "median": 23.56,
+          "p95": 51.53,
+          "max": 86.99
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 33.49,
+            "median": 33.49,
+            "p95": 33.49,
+            "max": 33.49
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 38.13,
+            "median": 38.13,
+            "p95": 43.61,
+            "max": 44.22
+          },
+          "READ": {
+            "n": 8,
+            "mean": 67.77,
+            "median": 64.24,
+            "p95": 77.78,
+            "max": 77.84
+          },
+          "TRACK": {
+            "n": 229,
+            "mean": 13.32,
+            "median": 8.59,
+            "p95": 35.63,
+            "max": 37.82
+          }
+        },
+        "corner_error_px": {
+          "median": 0.751,
+          "p95": 1.311,
+          "max": 4.42
+        }
+      },
+      "big": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 29.16,
+          "median": 24.22,
+          "p95": 51.58,
+          "max": 84.32
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 35.26,
+            "median": 35.26,
+            "p95": 35.26,
+            "max": 35.26
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 42.29,
+            "median": 42.29,
+            "p95": 48.42,
+            "max": 49.1
+          },
+          "READ": {
+            "n": 8,
+            "mean": 66.27,
+            "median": 65.96,
+            "p95": 76.08,
+            "max": 76.64
+          },
+          "TRACK": {
+            "n": 229,
+            "mean": 13.1,
+            "median": 8.45,
+            "p95": 34.54,
+            "max": 37.58
+          }
+        },
+        "corner_error_px": {
+          "median": 0.572,
+          "p95": 0.761,
+          "max": 0.8
+        }
+      },
+      "empty": {
+        "frame_ms": {
+          "n": 60,
+          "mean": 28.59,
+          "median": 27.85,
+          "p95": 32.59,
+          "max": 41.26
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 60,
+            "mean": 19.98,
+            "median": 19.33,
+            "p95": 23.25,
+            "max": 29.21
+          }
+        }
+      },
+      "lost": {
+        "frame_ms": {
+          "n": 50,
+          "mean": 35.01,
+          "median": 28.47,
+          "p95": 78.66,
+          "max": 82.01
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 19,
+            "mean": 19.49,
+            "median": 18.66,
+            "p95": 23.05,
+            "max": 30.07
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 38.59,
+            "median": 38.59,
+            "p95": 43.98,
+            "max": 44.57
+          },
+          "READ": {
+            "n": 8,
+            "mean": 65.17,
+            "median": 64.57,
+            "p95": 74.13,
+            "max": 74.22
+          },
+          "TRACK": {
+            "n": 10,
+            "mean": 9.51,
+            "median": 7.41,
+            "p95": 17.93,
+            "max": 22.22
+          },
+          "LOST": {
+            "n": 11,
+            "mean": 18.37,
+            "median": 18.36,
+            "p95": 20.18,
+            "max": 20.44
+          }
+        }
+      },
+      "example2": {
+        "frame_ms": {
+          "n": 150,
+          "mean": 38.31,
+          "median": 31.42,
+          "p95": 87.91,
+          "max": 122.03
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 45.7,
+            "median": 45.7,
+            "p95": 45.7,
+            "max": 45.7
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 54.76,
+            "median": 54.76,
+            "p95": 59.87,
+            "max": 60.44
+          },
+          "READ": {
+            "n": 8,
+            "mean": 89.95,
+            "median": 88.75,
+            "p95": 103.69,
+            "max": 105.66
+          },
+          "TRACK": {
+            "n": 139,
+            "mean": 13.37,
+            "median": 7.52,
+            "p95": 33.67,
+            "max": 35.58
+          }
+        }
+      }
+    },
+    {
+      "small": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 27.0,
+          "median": 21.73,
+          "p95": 42.7,
+          "max": 109.87
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 36.01,
+            "median": 36.01,
+            "p95": 36.01,
+            "max": 36.01
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 38.72,
+            "median": 38.72,
+            "p95": 40.23,
+            "max": 40.39
+          },
+          "READ": {
+            "n": 8,
+            "mean": 69.51,
+            "median": 71.06,
+            "p95": 74.56,
+            "max": 74.57
+          },
+          "TRACK": {
+            "n": 229,
+            "mean": 11.77,
+            "median": 8.03,
+            "p95": 26.05,
+            "max": 30.29
+          }
+        },
+        "corner_error_px": {
+          "median": 0.772,
+          "p95": 3.33,
+          "max": 3.76
+        }
+      },
+      "medium": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 29.73,
+          "median": 23.99,
+          "p95": 52.32,
+          "max": 85.81
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 32.57,
+            "median": 32.57,
+            "p95": 32.57,
+            "max": 32.57
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 40.97,
+            "median": 40.97,
+            "p95": 43.42,
+            "max": 43.69
+          },
+          "READ": {
+            "n": 8,
+            "mean": 67.41,
+            "median": 65.97,
+            "p95": 76.27,
+            "max": 76.61
+          },
+          "TRACK": {
+            "n": 229,
+            "mean": 13.34,
+            "median": 8.87,
+            "p95": 35.76,
+            "max": 37.88
+          }
+        },
+        "corner_error_px": {
+          "median": 0.751,
+          "p95": 1.311,
+          "max": 4.42
+        }
+      },
+      "big": {
+        "frame_ms": {
+          "n": 240,
+          "mean": 31.07,
+          "median": 25.19,
+          "p95": 54.13,
+          "max": 90.71
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 38.39,
+            "median": 38.39,
+            "p95": 38.39,
+            "max": 38.39
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 45.65,
+            "median": 45.65,
+            "p95": 53.17,
+            "max": 54.01
+          },
+          "READ": {
+            "n": 8,
+            "mean": 68.05,
+            "median": 65.13,
+            "p95": 79.93,
+            "max": 81.56
+          },
+          "TRACK": {
+            "n": 229,
+            "mean": 13.73,
+            "median": 8.98,
+            "p95": 36.45,
+            "max": 39.99
+          }
+        },
+        "corner_error_px": {
+          "median": 0.572,
+          "p95": 0.761,
+          "max": 0.8
+        }
+      },
+      "empty": {
+        "frame_ms": {
+          "n": 60,
+          "mean": 28.42,
+          "median": 28.01,
+          "p95": 32.41,
+          "max": 37.08
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 60,
+            "mean": 18.77,
+            "median": 18.39,
+            "p95": 22.56,
+            "max": 26.57
+          }
+        }
+      },
+      "lost": {
+        "frame_ms": {
+          "n": 50,
+          "mean": 37.17,
+          "median": 30.17,
+          "p95": 82.65,
+          "max": 86.63
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 19,
+            "mean": 19.59,
+            "median": 18.55,
+            "p95": 22.66,
+            "max": 37.09
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 40.45,
+            "median": 40.45,
+            "p95": 45.14,
+            "max": 45.67
+          },
+          "READ": {
+            "n": 8,
+            "mean": 66.22,
+            "median": 64.1,
+            "p95": 76.77,
+            "max": 76.96
+          },
+          "TRACK": {
+            "n": 10,
+            "mean": 10.62,
+            "median": 10.06,
+            "p95": 18.97,
+            "max": 22.92
+          },
+          "LOST": {
+            "n": 11,
+            "mean": 18.21,
+            "median": 18.38,
+            "p95": 19.34,
+            "max": 19.4
+          }
+        }
+      },
+      "example2": {
+        "frame_ms": {
+          "n": 150,
+          "mean": 41.38,
+          "median": 33.09,
+          "p95": 90.58,
+          "max": 124.35
+        },
+        "tracker_ms_per_state": {
+          "SEARCH": {
+            "n": 1,
+            "mean": 54.58,
+            "median": 54.58,
+            "p95": 54.58,
+            "max": 54.58
+          },
+          "LOCK": {
+            "n": 2,
+            "mean": 55.06,
+            "median": 55.06,
+            "p95": 61.37,
+            "max": 62.07
+          },
+          "READ": {
+            "n": 8,
+            "mean": 91.11,
+            "median": 86.44,
+            "p95": 105.78,
+            "max": 106.15
+          },
+          "TRACK": {
+            "n": 139,
+            "mean": 14.1,
+            "median": 8.02,
+            "p95": 35.28,
+            "max": 37.94
+          }
+        }
+      }
+    }
+  ],
+  "app_on_example_2": {
+    "before": {
+      "median_fps": [
+        20.9,
+        19.7,
+        20.7
+      ],
+      "capture_ms": 13.3,
+      "track_ms": 14.5,
+      "draw_ms": 12.2,
+      "frame_ms": 48.3
+    },
+    "after": {
+      "median_fps": [
+        50.6,
+        47.0,
+        51.7
+      ],
+      "capture_ms": 1.0,
+      "track_ms": 7.8,
+      "draw_ms": 5.6,
+      "frame_ms": 19.8
+    }
+  },
+  "drift_stress_2700_frames_px": {
+    "before": {
+      "median": 1.23,
+      "p95": 7.4,
+      "p99": 9.08,
+      "max": 14.4,
+      "percent_over_6px": 11.0
+    },
+    "after": {
+      "median": 0.96,
+      "p95": 3.9,
+      "p99": 4.89,
+      "max": 8.1,
+      "percent_over_6px": 0.22
+    }
+  },
+  "robustness": {
+    "before": {
+      "smallest_cell_px": 16.6,
+      "strongest_tilt_edge_ratio": 0.6,
+      "rotations_all_words": 12,
+      "video": {
+        "median_fps": 31.5,
+        "slowest_frame_ms": 188,
+        "detection_share_still": 0.033,
+        "median_corner_error_px": 0.59,
+        "max_corner_error_px": 9.25,
+        "frames_tracked": 233
+      }
+    },
+    "after": {
+      "smallest_cell_px": 16.6,
+      "strongest_tilt_edge_ratio": 0.6,
+      "rotations_all_words": 12,
+      "video": {
+        "median_fps": 55.2,
+        "slowest_frame_ms": 64,
+        "detection_share_still": 0.0,
+        "median_corner_error_px": 0.59,
+        "max_corner_error_px": 3.04,
+        "frames_tracked": 230
+      }
+    }
+  },
+  "letter_errors_of_868": {
+    "before": 14,
+    "after": 14
+  }
+}

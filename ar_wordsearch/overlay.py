@@ -74,9 +74,9 @@ class Overlay:
         layer = cv.warpPerspective(canvas, H_inv, (right - left, bottom - top))
 
         region = image[top:bottom, left:right]  # a view: writing it changes image
-        mask = layer.any(axis=2)
+        mask = cv.cvtColor(layer, cv.COLOR_BGR2GRAY)  # not zero where a line is
         blended = cv.addWeighted(region, 0.45, layer, 0.55, 0)
-        region[mask] = blended[mask]
+        cv.copyTo(blended, mask, region)  # much faster than NumPy mask indexing
         return image
 
 

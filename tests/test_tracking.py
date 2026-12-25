@@ -110,3 +110,18 @@ def test_reset():
     tracker = locked_tracker(frame)
     tracker.reset()
     assert tracker.state == "SEARCH" and tracker.results == []
+
+
+def test_interrupted_new_sheet_does_not_leave_an_empty_solution():
+    frame, corners = camera_frame(PAGE)
+    tracker = locked_tracker(frame)
+    other = cv.resize(cv.imread("data/examples/example_2.jpg"), (960, 720))
+    for i in range(30):
+        tracker.update(other)
+        if tracker.state == "LOCK":
+            break
+    assert tracker.state == "LOCK"  # the new sheet is not read yet
+    tracker.update(BACKGROUND)
+    for i in range(15):
+        tracker.update(frame)  # the first sheet comes back
+    assert tracker.visible() and found_count(tracker) == 8

@@ -20,13 +20,15 @@ def word_cells(rows, cols, row, col, direction, length):
     return cells
 
 
-def all_lines(matrix, length):
-    """Every straight line of `length` cells in the grid."""
+def all_lines(matrix, length, first_letter=None):
+    """Every straight line of `length` cells, or only those starting with first_letter."""
     rows = len(matrix)
     cols = len(matrix[0])
     lines = []
     for row in range(rows):
         for col in range(cols):
+            if first_letter is not None and matrix[row][col] != first_letter:
+                continue  # no need to build lines that cannot match
             for direction in DIRECTIONS:
                 cells = word_cells(rows, cols, row, col, direction, length)
                 if cells is not None:
@@ -36,7 +38,7 @@ def all_lines(matrix, length):
 
 def find_exact(matrix, word):
     """Cells of the first place where the word is written, or None."""
-    for cells in all_lines(matrix, len(word)):
+    for cells in all_lines(matrix, len(word), word[0]):
         matches = True
         for i in range(len(word)):
             row, col = cells[i]
@@ -126,23 +128,39 @@ def count_found(matrix, words):
     return found
 
 
+def read_turn(found, gray, turns, words):
+    """Read the grid turned by `turns` quarter turns.
+
+    Returns (key, turns, (letters, confidence, candidates)).
+    A bigger key is a better turn: most words, then the highest mean confidence.
+    """
+    turned = grid.rotate_grid(found, gray, turns)
+    matrix, confidence, candidates = letters.read_grid(turned)
+    total = 0.0
+    for row in confidence:
+        total += sum(row)
+    mean = total / (turned.rows * turned.cols)
+    key = (count_found(matrix, words), mean)
+    return key, turns, (matrix, confidence, candidates)
+
+
+def best_turn(tries):
+    """The result of read_turn with the biggest key."""
+    best = tries[0]
+    for item in tries:
+        if item[0] > best[0]:
+            best = item
+    return best
+
+
 def find_orientation(found, gray, words):
     """Read the grid turned 0, 90, 180 and 270 degrees and keep the best one.
 
     Returns (turned grid, letters, confidence, candidates).
-    The best one has most words, then the highest mean confidence.
     """
-    best = None
-    best_key = None
+    tries = []
     for turns in range(4):
-        turned = grid.rotate_grid(found, gray, turns)
-        matrix, confidence, candidates = letters.read_grid(turned)
-        total = 0.0
-        for row in confidence:
-            total += sum(row)
-        mean = total / (turned.rows * turned.cols)
-        key = (count_found(matrix, words), mean)
-        if best_key is None or key > best_key:
-            best = (turned, matrix, confidence, candidates)
-            best_key = key
-    return best
+        tries.append(read_turn(found, gray, turns, words))
+    key, turns, reading = best_turn(tries)
+    matrix, confidence, candidates = reading
+    return grid.rotate_grid(found, gray, turns), matrix, confidence, candidates

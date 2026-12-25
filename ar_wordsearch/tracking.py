@@ -13,11 +13,12 @@ READ_FRAMES = 5      # readings that vote for every letter
 HOLD_FRAMES = 10     # frames the lines stay on screen after the sheet is lost
 MIN_POINTS = 12      # fewer tracked points than this means lost
 REFILL_POINTS = 60   # pick new points when fewer than this remain
-CHECK_EVERY = 30     # frames between two full detections while tracking
+CHECK_EVERY = 9      # frames between two corrections of the corners (against drift)
 LOOK_EVERY = 3       # frames between two looks for covered cells
 SAME_CELL = 0.75     # correlation above this: the cell looks as it did
 MARGIN = 16          # only the middle of the old cell is searched for
 NEW_SHEET = 0.6      # part of the cells that must change to call it another sheet
+BORDER = 40          # pixels kept around the grid when the frame is cropped
 
 
 def flat_corners(rows, cols):
@@ -30,6 +31,16 @@ def project(points, H):
     """Move an array of (x, y) points with a homography."""
     moved = cv.perspectiveTransform(points.reshape(-1, 1, 2).astype(np.float32), H)
     return moved.reshape(-1, 2)
+
+
+def crop_box(shape, corners):
+    """(left, top, right, bottom) of the part of the frame that holds the grid."""
+    x, y, w, h = cv.boundingRect(corners)
+    left = max(x - BORDER, 0)
+    top = max(y - BORDER, 0)
+    right = min(x + w + BORDER, shape[1])
+    bottom = min(y + h + BORDER, shape[0])
+    return left, top, right, bottom
 
 
 def align_corners(corners, target):
@@ -47,16 +58,22 @@ def align_corners(corners, target):
 
 def changed_cells(reference, current, rows, cols):
     """True for every cell that no longer looks like it did when it was read."""
+    # half size pictures are enough to see a covered cell, and much faster
+    reference = cv.resize(reference, None, fx=0.5, fy=0.5, interpolation=cv.INTER_AREA)
+    current = cv.resize(current, None, fx=0.5, fy=0.5, interpolation=cv.INTER_AREA)
+    cell = grid.CELL // 2
+    margin = MARGIN // 2
     changed = np.zeros((rows, cols), bool)
     for row in range(rows):
         for col in range(cols):
-            top = row * grid.CELL
-            left = col * grid.CELL
-            now = current[top:top + grid.CELL, left:left + grid.CELL]
+            top = row * cell
+            left = col * cell
+            now = current[top:top + cell, left:left + cell]
             # the middle of the old cell may be a few pixels away in the new one
-            before = reference[top + MARGIN:top + grid.CELL - MARGIN,
-                               left + MARGIN:left + grid.CELL - MARGIN]
-            if now.std() < 10:  # no letter visible at all
+            before = reference[top + margin:top + cell - margin,
+                               left + margin:left + cell - margin]
+            mean, deviation = cv.meanStdDev(now)
+            if deviation[0, 0] < 10:  # no letter visible at all
                 changed[row, col] = True
                 continue
             score = cv.matchTemplate(now, before, cv.TM_CCOEFF_NORMED).max()
@@ -103,6 +120,7 @@ def vote(reads):
 class Tracker:
     def __init__(self, words):
         self.words = words
+        letters.load_templates()  # at start, not during the first reading
         self.reset()
 
     def reset(self):
@@ -113,6 +131,7 @@ class Tracker:
         self.covered = None      # rows x cols of True/False
         self.reference = None    # flat image of the sheet when it was read
         self.reads = []
+        self.tries = []          # the four turns, one is read per frame
         self.still = 0
         self.lost = 0
         self.changes = 0
@@ -169,6 +188,7 @@ class Tracker:
             return
         self.grid = found
         self.results = []
+        self.reference = None  # forget the old sheet: its words are gone
         self.still = 1
         self.state = "LOCK"
 
@@ -211,6 +231,7 @@ class Tracker:
         self.grid = found
         if self.still >= LOCK_FRAMES:
             self.reads = []
+            self.tries = []
             self.best_sharpness = 0.0
             self.start_points(gray)
             self.state = "READ"
@@ -223,6 +244,7 @@ class Tracker:
                 return
             self.grid = found
             self.results = []
+            self.reference = None  # forget the old sheet: its words are gone
             self.still = 1
             self.state = "LOCK"
         elif self.lost > HOLD_FRAMES:
@@ -232,28 +254,37 @@ class Tracker:
 
     def start_points(self, gray):
         """Choose corner points inside the grid and remember their flat position."""
-        mask = np.zeros(gray.shape, np.uint8)
-        cv.fillConvexPoly(mask, self.grid.corners.astype(np.int32), 255)
-        points = cv.goodFeaturesToTrack(gray, maxCorners=150, qualityLevel=0.01,
+        # work on the part around the grid only: the rest of the frame is wasted time
+        left, top, right, bottom = crop_box(gray.shape, self.grid.corners)
+        part = gray[top:bottom, left:right]
+        offset = np.array([left, top], np.float32)
+        mask = np.zeros(part.shape, np.uint8)
+        cv.fillConvexPoly(mask, (self.grid.corners - offset).astype(np.int32), 255)
+        points = cv.goodFeaturesToTrack(part, maxCorners=150, qualityLevel=0.01,
                                         minDistance=8, mask=mask)
         if points is None:
             self.points = np.zeros((0, 2), np.float32)
             self.flat_points = self.points
             return
-        self.points = points.reshape(-1, 2)
+        self.points = points.reshape(-1, 2) + offset  # back to frame pixels
         self.flat_points = project(self.points, self.grid.H)
 
     def follow(self, gray):
         """Update the pose with Lucas-Kanade optical flow. False when lost."""
         if len(self.points) < MIN_POINTS or gray.shape != self.gray.shape:
             return False
-        old = self.points.reshape(-1, 1, 2)
-        new, status, error = cv.calcOpticalFlowPyrLK(self.gray, gray, old, None)
+        # optical flow only around the grid: the rest of the frame is not needed
+        left, top, right, bottom = crop_box(gray.shape, self.grid.corners)
+        before = self.gray[top:bottom, left:right]
+        after = gray[top:bottom, left:right]
+        offset = np.array([left, top], np.float32)
+        old = (self.points - offset).reshape(-1, 1, 2)
+        new, status, error = cv.calcOpticalFlowPyrLK(before, after, old, None)
         # track back again: a good point returns to where it started
-        back, back_status, error = cv.calcOpticalFlowPyrLK(gray, self.gray, new, None)
+        back, back_status, error = cv.calcOpticalFlowPyrLK(after, before, new, None)
         returned = np.linalg.norm((back - old).reshape(-1, 2), axis=1) < 1
         good = (status.ravel() == 1) & (back_status.ravel() == 1) & returned
-        new = new.reshape(-1, 2)[good]
+        new = new.reshape(-1, 2)[good] + offset
         flat = self.flat_points[good]
         if len(new) < MIN_POINTS:
             return False
@@ -286,22 +317,26 @@ class Tracker:
         if sharpness < 0.5 * self.best_sharpness:
             return
 
-        if len(self.reads) == 0:  # first reading: also decide which way is up
-            self.grid.warped = view
-            turned, matrix, confidence, candidates = search.find_orientation(
-                self.grid, gray, self.words)
-            self.grid = turned
-            self.start_points(gray)
+        if len(self.reads) == 0:  # first decide which way is up
+            # one turn per frame, so the video does not freeze
+            turns = len(self.tries)
+            self.tries.append(search.read_turn(self.grid, gray, turns, self.words))
+            if len(self.tries) < 4:
+                return
+            key, turns, reading = search.best_turn(self.tries)
+            self.grid = grid.rotate_grid(self.grid, gray, turns)
+            self.flat_points = project(self.points, self.grid.H)  # new flat grid
+            view = self.grid.warped
+            self.reads.append(reading)  # it is also the first vote
         else:
             self.grid.warped = view
-            matrix, confidence, candidates = letters.read_grid(self.grid)
-        self.reads.append((matrix, confidence, candidates))
+            self.reads.append(letters.read_grid(self.grid))
 
         if len(self.reads) >= READ_FRAMES:
             matrix, confidence, candidates = vote(self.reads)
             self.letters = matrix
             self.results = search.search_words(matrix, candidates, self.words)
-            self.reference = self.flat_view(gray)
+            self.reference = view  # already the flat picture of this frame
             self.covered = np.zeros((self.grid.rows, self.grid.cols), bool)
             self.changes = 0
             self.state = "TRACK"
@@ -319,14 +354,16 @@ class Tracker:
                 self.state = "SEARCH"  # search_sheet decides if it is a new one
                 return
 
-        if self.frames % CHECK_EVERY == 0:
-            found = self.detect(gray)
-            if found is None:
+        # == 1: never in the same frame as the look for covered cells above
+        # (CHECK_EVERY is a multiple of LOOK_EVERY)
+        if self.frames % CHECK_EVERY == 1:
+            # we know where the grid is: no full detection, only find its frame again
+            corners = grid.find_same_quad(gray, self.grid.corners)
+            if corners is None:
                 return
-            corners, distance = align_corners(found.corners, self.grid.corners)
-            if distance < 2 * STILL:
-                rows = self.grid.rows
-                cols = self.grid.cols
-                H = cv.getPerspectiveTransform(corners, flat_corners(rows, cols))
-                self.grid = grid.Grid(corners, H, rows, cols, None)
-                self.start_points(gray)
+            corners = grid.sharpen_corners(gray, corners)
+            rows = self.grid.rows
+            cols = self.grid.cols
+            H = cv.getPerspectiveTransform(corners, flat_corners(rows, cols))
+            self.grid = grid.Grid(corners, H, rows, cols, None)
+            self.start_points(gray)

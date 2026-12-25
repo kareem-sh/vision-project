@@ -23,6 +23,17 @@ def open_capture(source):
     capture = cv.VideoCapture(int(source), backend)
     capture.set(cv.CAP_PROP_FRAME_WIDTH, 1280)
     capture.set(cv.CAP_PROP_FRAME_HEIGHT, 720)
+    # compressed frames: many USB webcams are slow at 720p without this
+    capture.set(cv.CAP_PROP_FOURCC, cv.VideoWriter_fourcc(*"MJPG"))
+    capture.set(cv.CAP_PROP_FPS, 30)
+    width = capture.get(cv.CAP_PROP_FRAME_WIDTH)
+    height = capture.get(cv.CAP_PROP_FRAME_HEIGHT)
+    code = int(capture.get(cv.CAP_PROP_FOURCC))  # four characters packed in a number
+    name = ""
+    for i in range(4):
+        name += chr((code >> (8 * i)) & 255)
+    fps = capture.get(cv.CAP_PROP_FPS)
+    print(f"camera: {width:.0f}x{height:.0f} at {fps:.0f} FPS, format {name}")
     return capture
 
 
@@ -34,6 +45,8 @@ class VideoSource:
         path = Path(source)
         self.capture = None
         self.images = []
+        self.path = None   # the still image that was decoded last
+        self.image = None
 
         files = []
         if path.is_dir():
@@ -65,7 +78,12 @@ class VideoSource:
         if len(self.images) == 0:
             return None
         path = self.images.pop(0)  # take the first path out of the list
-        return cv.imread(str(path))
+        if path != self.path:  # decode a still image once, not on every frame
+            self.path = path
+            self.image = cv.imread(str(path))
+        if self.image is None:  # the file could not be decoded
+            return None
+        return self.image.copy()  # the caller may draw on it
 
     def release(self):
         if self.capture is not None:

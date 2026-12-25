@@ -124,11 +124,12 @@ def read_cell(cell):
         return [("?", 0.0)]
 
     # one matrix product compares the cell with all templates at once
-    all_scores = (_matrix[0] @ as_unit_vector(picture)).tolist()
+    all_scores = _matrix[0] @ as_unit_vector(picture)
+    # templates are stored font by font, A to Z: one row per font, one column per letter
+    best_fonts = all_scores.reshape(-1, len(LETTERS)).max(axis=0).tolist()
     scores = {}  # letter -> best score over its fonts
-    for letter, score in zip(_template_letters, all_scores):
-        if score > scores.get(letter, -1.0):
-            scores[letter] = score
+    for i in range(len(LETTERS)):
+        scores[LETTERS[i]] = best_fonts[i]
     ranked = sorted(scores, key=scores.get, reverse=True)
 
     # tie: let the shape decide between the letters that are close to the best

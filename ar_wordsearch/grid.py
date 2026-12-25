@@ -80,8 +80,8 @@ def order_corners(points):
     return np.roll(ordered, -first, axis=0)
 
 
-def refine_corners(gray, corners):
-    """The small copy gives rough corners: find them again at full resolution."""
+def find_same_quad(gray, corners):
+    """The same four corners found at full resolution, or None."""
     # search only around the grid, which is much faster than the whole frame
     x, y, w, h = cv.boundingRect(corners)
     left = max(x - 20, 0)
@@ -97,11 +97,22 @@ def refine_corners(gray, corners):
             matched[i] = candidate[np.argmin(distances)]
             worst = max(worst, distances.min())
         if worst < 12:  # the same quadrilateral
-            corners = matched
-            break
+            return matched
+    return None
 
+
+def sharpen_corners(gray, corners):
+    """Move every corner to the exact pixel position, even between two pixels."""
     criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 30, 0.01)
     return cv.cornerSubPix(gray, corners.copy(), (3, 3), (-1, -1), criteria)
+
+
+def refine_corners(gray, corners):
+    """The small copy gives rough corners: find them again at full resolution."""
+    matched = find_same_quad(gray, corners)
+    if matched is None:
+        matched = corners
+    return sharpen_corners(gray, matched)
 
 
 def flatten(gray, corners, width, height):

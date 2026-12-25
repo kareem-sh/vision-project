@@ -58,7 +58,8 @@ def draw_debug(image, tracker):
 def show(image):
     # shrunk for display only; processing uses the full frame
     scale = min(1, 1280 / image.shape[1], 800 / image.shape[0])
-    image = cv.resize(image, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
+    if scale < 1:  # do not waste time on a resize that changes nothing
+        image = cv.resize(image, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
     cv.imshow(WINDOW, image)
 
 
@@ -114,7 +115,7 @@ def main():
         if show_flat and tracker.grid is not None:
             cv.imshow("Flat grid", tracker.flat_view(video.to_gray(frame)))
         show(output)
-        key = cv.waitKey(1) & 0xFF
+        key = cv.pollKey() & 0xFF  # updates the window without waiting
         timer.add("frame", start)
 
         if key == ord(" "):
