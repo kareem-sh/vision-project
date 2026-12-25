@@ -83,7 +83,11 @@ def save_snapshot(frame, output, tracker):
             found.append(result["word"])
         if len(result["corrected"]) > 0:
             corrected.append(result["word"])
-    data = {"letters": rows, "found": found, "corrected": corrected}
+    places = {}  # word -> its cells (row, column), the first one is the start
+    for result in tracker.results:
+        if result["found"]:
+            places[result["word"]] = result["cells"]
+    data = {"letters": rows, "found": found, "corrected": corrected, "cells": places}
     (SNAPSHOTS / f"{name}.json").write_text(json.dumps(data, indent=2))
     print(f"saved {SNAPSHOTS / name}")
 

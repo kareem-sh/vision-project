@@ -13,7 +13,7 @@ READ_FRAMES = 5      # readings that vote for every letter
 HOLD_FRAMES = 10     # frames the lines stay on screen after the sheet is lost
 MIN_POINTS = 12      # fewer tracked points than this means lost
 REFILL_POINTS = 60   # pick new points when fewer than this remain
-CHECK_EVERY = 9      # frames between two corrections of the corners (against drift)
+UNCONFIRMED = 2      # frames without the grid outline before searching the whole frame
 LOOK_EVERY = 3       # frames between two looks for covered cells
 SAME_CELL = 0.75     # correlation above this: the cell looks as it did
 MARGIN = 16          # only the middle of the old cell is searched for
@@ -136,6 +136,7 @@ class Tracker:
         self.still = 0
         self.lost = 0
         self.changes = 0
+        self.unconfirmed = 0     # tracked frames without the outline of the grid
         self.frames = 0
         self.detections = 0      # how many frames needed a full detection
         self.gray = None         # previous frame, for optical flow
@@ -164,10 +165,12 @@ class Tracker:
         elif not self.follow(gray):  # READ and TRACK need the new pose
             self.state = "LOST"
             self.lost = 0
-        elif self.state == "READ":
-            self.read(gray)
         else:
-            self.check(gray)
+            self.snap(gray)
+            if self.state == "READ":
+                self.read(gray)
+            else:
+                self.check(gray)
         self.gray = gray
 
     def detect(self, gray):
@@ -308,6 +311,34 @@ class Tracker:
             self.start_points(gray)
         return True
 
+    def snap(self, gray):
+        """Put the corners back on the printed outline of the grid.
+
+        The letters repeat, so after a fast move optical flow can settle one cell
+        away. The outline cannot be confused like that. It also stops slow drift.
+        """
+        corners = grid.find_same_quad(gray, self.grid.corners)  # near the old place
+        if corners is not None:
+            corners = grid.sharpen_corners(gray, corners)
+            self.unconfirmed = 0
+        else:  # covered, blurred, or the pose is wrong
+            self.unconfirmed += 1
+            if self.unconfirmed < UNCONFIRMED:
+                return
+            self.unconfirmed = 0
+            found = self.detect(gray)  # search the whole frame
+            if found is None:
+                return
+            if sorted([found.rows, found.cols]) != sorted([self.grid.rows, self.grid.cols]):
+                return
+            corners, distance = align_corners(found.corners, self.grid.corners)
+
+        rows = self.grid.rows
+        cols = self.grid.cols
+        H = cv.getPerspectiveTransform(corners.astype(np.float32), flat_corners(rows, cols))
+        self.grid = grid.Grid(corners, H, rows, cols, None)
+        self.flat_points = project(self.points, H)  # the same points, right places
+
     # ---- reading and checking ----
 
     def read(self, gray):
@@ -348,7 +379,7 @@ class Tracker:
             self.state = "TRACK"
 
     def check(self, gray):
-        """Now and then: covered cells, a replaced sheet, and drift of the pose."""
+        """Now and then: covered cells and a replaced sheet."""
         if self.frames % LOOK_EVERY == 0:
             self.covered = changed_cells(self.reference, self.flat_view(gray),
                                          self.grid.rows, self.grid.cols)
@@ -359,17 +390,3 @@ class Tracker:
             if self.changes >= 3:
                 self.state = "SEARCH"  # search_sheet decides if it is a new one
                 return
-
-        # == 1: never in the same frame as the look for covered cells above
-        # (CHECK_EVERY is a multiple of LOOK_EVERY)
-        if self.frames % CHECK_EVERY == 1:
-            # we know where the grid is: no full detection, only find its frame again
-            corners = grid.find_same_quad(gray, self.grid.corners)
-            if corners is None:
-                return
-            corners = grid.sharpen_corners(gray, corners)
-            rows = self.grid.rows
-            cols = self.grid.cols
-            H = cv.getPerspectiveTransform(corners, flat_corners(rows, cols))
-            self.grid = grid.Grid(corners, H, rows, cols, None)
-            self.start_points(gray)

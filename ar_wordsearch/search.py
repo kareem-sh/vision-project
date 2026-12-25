@@ -103,8 +103,18 @@ def find_tolerant(matrix, candidates, word):
     return best_cells, best_corrected
 
 
+def start_and_direction(cells):
+    """The first cell of a word and its (row step, column step)."""
+    if len(cells) == 0:
+        return None, None
+    if len(cells) == 1:
+        return cells[0], (0, 0)
+    step = (cells[1][0] - cells[0][0], cells[1][1] - cells[0][1])
+    return cells[0], step
+
+
 def search_words(matrix, candidates, words):
-    """One result per word: {"word", "found", "cells", "corrected"}."""
+    """One result per word: word, found, start, direction, cells, corrected."""
     results = []
     for word in words:
         cells = find_exact(matrix, word)
@@ -116,6 +126,8 @@ def search_words(matrix, candidates, words):
         else:
             results.append({"word": word, "found": True, "cells": cells,
                             "corrected": corrected})
+    for result in results:
+        result["start"], result["direction"] = start_and_direction(result["cells"])
     return results
 
 

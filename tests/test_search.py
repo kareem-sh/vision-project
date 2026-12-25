@@ -90,3 +90,9 @@ def test_rotate_grid_not_square():
     assert np.allclose(turned.corners[0], [700, 100])
     x, y = turned.cell_center(0, 0)
     assert 650 < x < 700 and 100 < y < 150
+
+
+def test_start_cell_and_direction():
+    matrix = [list("TAC"), list("XXX")]
+    result = search.search_words(matrix, None, ["CAT"])[0]
+    assert result["start"] == (0, 2) and result["direction"] == (0, -1)
