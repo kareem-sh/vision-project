@@ -119,6 +119,30 @@ are not.
   (`results/performance.json`). Not measured on a real webcam.
 - **Accepted:** yes.
 
+## Before the live camera tests: simulation
+
+This step used a simulated camera. It was done before testing with a printed sheet
+on a real camera.
+
+- **Request:** test like a real camera, simulating it if needed.
+- **Method:** `experiments/simulate_camera.py`: shake, motion blur, noise, light
+  changes, a hand, the sheet removed; frames lost when processing is too slow.
+- **Problem:** the 14x14 sheet held in a hand was solved only 19% of the time.
+- **Diagnosis:** on every frame it worked (98%), so lost frames were the trigger.
+  When the sheet moved about one cell between two frames, optical flow settled on
+  the neighbouring cell, because the letters repeat. A reading taken then was
+  shifted and looked correct to the program.
+- **Solution:** after optical flow, put the corners back on the printed outline of
+  the grid; search the whole frame if it is not there twice. This replaced the
+  drift correction every 9 frames.
+- **Options tried:** a larger stillness threshold reads sooner under strong shake
+  but draws wrong more often (11% to 18%), so 10 px was kept, as the assignment
+  says not to read before the sheet is stable. Forgiving one missed detection
+  changed nothing and was not added.
+- **Result:** with random frame loss, correct went from about 70% to 89% and wrong
+  place from 19% to 3%. **Limit:** under strong shake a large grid is often not
+  read until the sheet is held still.
+
 ## Bonus B2: turning words
 
 - **Decision:** after comparing B1 and B2, B2 was chosen because it needs no new
