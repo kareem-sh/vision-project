@@ -61,12 +61,22 @@ class Overlay:
                     canvas[top:top + grid.CELL, left:left + grid.CELL] = 0
 
         corners = self.smooth(tracker.grid.corners)
-        H_inv = cv.getPerspectiveTransform(tracking.flat_corners(rows, cols), corners)
-        size = (image.shape[1], image.shape[0])
-        layer = cv.warpPerspective(canvas, H_inv, size)
+        # work only on the rectangle around the grid: much faster than the frame
+        x, y, w, h = cv.boundingRect(corners)
+        left = max(x, 0)
+        top = max(y, 0)
+        right = min(x + w, image.shape[1])
+        bottom = min(y + h, image.shape[0])
+        if right <= left or bottom <= top:  # the grid is outside the picture
+            return image
+        inside = corners - np.array([left, top], np.float32)
+        H_inv = cv.getPerspectiveTransform(tracking.flat_corners(rows, cols), inside)
+        layer = cv.warpPerspective(canvas, H_inv, (right - left, bottom - top))
+
+        region = image[top:bottom, left:right]  # a view: writing it changes image
         mask = layer.any(axis=2)
-        blended = cv.addWeighted(image, 0.45, layer, 0.55, 0)
-        image[mask] = blended[mask]
+        blended = cv.addWeighted(region, 0.45, layer, 0.55, 0)
+        region[mask] = blended[mask]
         return image
 
 

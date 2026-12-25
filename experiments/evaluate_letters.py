@@ -73,15 +73,20 @@ def evaluate(cells):
         guess = best[0][0]
         total[condition] = total.get(condition, 0) + 1
         correct[condition] = correct.get(condition, 0) + int(guess == truth)
-        if truth in [letter for letter, score in best]:
-            in_top3 += 1
+        rounded = []
+        for letter, score in best:
+            rounded.append((letter, round(score, 3)))
+            if letter == truth:
+                in_top3 += 1
         if guess != truth:
-            errors.append((condition, truth, guess, [(l, round(s, 3)) for l, s in best]))
+            errors.append((condition, truth, guess, rounded))
         if guess != "?":
             confusion[letters.LETTERS.index(truth), letters.LETTERS.index(guess)] += 1
     ms = (time.perf_counter() - start) * 1000 / len(cells)
 
-    accuracy = {name: round(correct[name] / total[name], 4) for name in total}
+    accuracy = {}
+    for name in total:
+        accuracy[name] = round(correct[name] / total[name], 4)
     accuracy["all"] = round(sum(correct.values()) / len(cells), 4)
     accuracy["top3"] = round(in_top3 / len(cells), 4)
     return accuracy, confusion, errors, ms
