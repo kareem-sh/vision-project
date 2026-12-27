@@ -71,6 +71,12 @@ are not.
   to `matchTemplate` per template. **Solution:** one matrix product, same scores,
   about 10 times faster.
 - **Accepted:** yes, final version.
+- **Problem:** on a framed sheet with a square around every letter, 38 of 100
+  letters were wrong. **Diagnosis:** the square was taken as the letter, and this
+  font's R (straight leg) was unlike every template. **Solution:** ignore large
+  hollow squares; add a seventh template font. **Result:** 0 wrong on that sheet;
+  the general test went from 14 to 15 errors of 868. White letters on a dark
+  sheet are not supported: the assignment asks for a black frame.
 
 ## Task D: word search
 

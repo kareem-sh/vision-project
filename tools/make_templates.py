@@ -22,6 +22,7 @@ TEMPLATE_FONTS = {
     "calibri_bold": ("Calibri", 700),
     "times_bold": ("Times New Roman", 700),
     "courier_bold": ("Courier New", 700),
+    "gothic_bold": ("Yu Gothic", 700),  # R with a steep leg, like Helvetica
 }
 # never used as templates: the reader is tested on them
 TEST_FONTS = {

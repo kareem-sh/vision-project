@@ -36,7 +36,9 @@ def normalize_letter(cell):
         x, y, w, h, area = stats[i]
         touches_edge = x == 0 or y == 0 or x + w == binary.shape[1] or y + h == binary.shape[0]
         is_line = touches_edge and (w < 4 or h < 4)  # a piece of the frame
-        if area > best_area and not is_line:
+        # a square drawn around the letter: very wide and tall, but almost empty
+        is_box = w > 0.75 * binary.shape[1] and h > 0.75 * binary.shape[0] and area < 0.35 * w * h
+        if area > best_area and not is_line and not is_box:
             best = i
             best_area = area
     if best is None or best_area < 15:
