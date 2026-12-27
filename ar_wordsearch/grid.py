@@ -46,23 +46,27 @@ class Grid:
         return result
 
 
-def find_candidates(gray, width=DETECT_WIDTH):
+def find_candidates(gray, width=DETECT_WIDTH, min_area=None):
     """Convex four sided contours, smallest first, in full frame pixels.
 
-    The search runs on a copy `width` pixels wide.
+    The search runs on a copy `width` pixels wide. min_area is in pixels of that
+    copy; without it, MIN_AREA of the picture is used.
     """
     scale = min(1.0, width / gray.shape[1])
     small = cv.resize(gray, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
     binary = video.binarize_adaptive(small)
     contours, hierarchy = cv.findContours(binary, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE)
 
-    min_area = MIN_AREA * small.shape[0] * small.shape[1]
-    if width != DETECT_WIDTH:
-        min_area = 100  # refining inside a crop: the size is already known
+    if min_area is None:
+        min_area = MIN_AREA * small.shape[0] * small.shape[1]
+    # drop the small contours first: there can be thousands of them
+    big = []
+    for contour in contours:
+        if cv.contourArea(contour) >= min_area:
+            big.append(contour)
+
     candidates = []
-    for contour in sorted(contours, key=cv.contourArea):
-        if cv.contourArea(contour) < min_area:
-            continue
+    for contour in sorted(big, key=cv.contourArea):
         perimeter = cv.arcLength(contour, True)
         polygon = cv.approxPolyDP(contour, 0.02 * perimeter, True)
         if len(polygon) == 4 and cv.isContourConvex(polygon):
@@ -88,7 +92,8 @@ def find_same_quad(gray, corners):
     top = max(y - 20, 0)
     crop = gray[top:y + h + 20, left:x + w + 20]
 
-    for candidate in find_candidates(crop, width=crop.shape[1]):
+    smallest = 0.5 * cv.contourArea(corners)  # we know how big the frame is
+    for candidate in find_candidates(crop, crop.shape[1], smallest):
         candidate = candidate + np.array([left, top], np.float32)
         matched = corners.copy()
         worst = 0
