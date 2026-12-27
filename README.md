@@ -49,3 +49,5 @@ and JSON in `snapshots/`), `r` reset, `d` debug, `v` view, `g` flat grid,
     python -m experiments.simulate_camera       hand held camera: shake, blur, a hand
 
 The numbers are written to `results/`.
+
+All run commands (Arabic): [RUN.md](RUN.md)
