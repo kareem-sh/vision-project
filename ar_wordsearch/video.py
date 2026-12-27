@@ -182,6 +182,23 @@ def binarize_adaptive(gray, block_size=31, c=10):
                                  cv.THRESH_BINARY_INV, block_size, c)
 
 
+def is_light_on_dark(flat, tile=40):
+    """True for a flat sheet with light letters on a dark background.
+
+    Ink covers the smaller part of its surroundings. Every small tile votes on
+    its own, so a shadow over half the sheet is not mistaken for a dark sheet.
+    """
+    votes = 0  # above zero: most tiles are mainly dark
+    for top in range(0, flat.shape[0] - tile + 1, tile):
+        for left in range(0, flat.shape[1] - tile + 1, tile):
+            part = flat[top:top + tile, left:left + tile]
+            if part.std() < 10:  # nothing printed here, so no vote
+                continue
+            dark = np.count_nonzero(binarize_otsu(part))
+            votes += 1 if dark > part.size / 2 else -1
+    return votes > 0
+
+
 def psnr(clean, degraded):
     """Peak signal to noise ratio in dB. Higher means closer to the clean image."""
     mse = np.mean((clean.astype(float) - degraded.astype(float)) ** 2)

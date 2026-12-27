@@ -2,7 +2,7 @@
 import cv2 as cv
 import numpy as np
 
-from . import video
+from . import lattice, video
 
 CELL = 64             # side of one cell in the flattened grid
 DETECT_WIDTH = 640    # contours are searched on a copy this wide
@@ -13,7 +13,8 @@ MAX_LINES = 16
 
 
 class Grid:
-    def __init__(self, corners, H, rows, cols, warped):
+    def __init__(self, corners, H, rows, cols, warped, framed=True):
+        self.framed = framed            # False: no printed outline to hold on to
         self.corners = corners          # 4 points in the frame, clockwise
         self.H = H                      # frame -> flat grid
         self.H_inv = np.linalg.inv(H)   # flat grid -> frame
@@ -139,7 +140,7 @@ def rotate_grid(found, gray, turns):
     if turns % 2 == 1:
         rows, cols = cols, rows
     warped, H = flatten(gray, corners, cols * CELL, rows * CELL)
-    return Grid(corners, H, rows, cols, warped)
+    return Grid(corners, H, rows, cols, warped, found.framed)
 
 
 def count_lines(profile):
@@ -174,23 +175,66 @@ def count_lines(profile):
     return len(centers)
 
 
+def remove_lines(ink):
+    """Drop everything longer than the biggest cell: ruled lines are not letters."""
+    longest = TEST_SIZE // MIN_LINES
+    count, labels, stats, centers = cv.connectedComponentsWithStats(ink.astype(np.uint8))
+    sides = stats[:, [cv.CC_STAT_WIDTH, cv.CC_STAT_HEIGHT]]
+    length = sides.max(axis=1)
+    keep = length <= longest
+    keep[0] = False  # the background
+    # a broken piece of a line: thin, and clearly longer than the letters
+    if keep.any():
+        thin = sides.min(axis=1) < 0.2 * length
+        keep &= ~(thin & (length > 1.4 * np.median(length[keep])))
+    return keep[labels]
+
+
 def count_rows_cols(gray, corners):
     flat, H = flatten(gray, corners, TEST_SIZE, TEST_SIZE)
     ink = video.binarize_adaptive(video.denoise(flat, "median")) > 0
+    ink = remove_lines(ink)
     rows = count_lines(ink.sum(axis=1))  # ink in every pixel row
     cols = count_lines(ink.sum(axis=0))  # ink in every pixel column
     return rows, cols
 
 
-def detect_grid(frame):
-    """The Grid in this frame, or None when there is no grid."""
+def detect_grid(frame, thorough=True, unframed=True):
+    """The Grid in this frame, or None when there is no grid.
+
+    The negative picture is searched second: there, white letters on a black
+    sheet look like any printed sheet. Grid.warped is always the real picture.
+    thorough=False looks only for a dark outline, which is much faster.
+    unframed=False skips the search for a sheet that has no outline.
+    """
     gray = video.to_gray(frame)
-    for candidate in find_candidates(gray):
-        corners = order_corners(candidate)
-        rows, cols = count_rows_cols(gray, corners)
-        if rows == 0 or cols == 0:
-            continue  # for example the edge of the paper
-        corners = refine_corners(gray, corners)
+    pictures = [gray, 255 - gray] if thorough else [gray]
+    for picture in pictures:
+        for candidate in find_candidates(picture):
+            corners = order_corners(candidate)
+            rows, cols = count_rows_cols(picture, corners)
+            if rows == 0 or cols == 0:
+                continue  # for example the edge of the paper
+            flat, H = flatten(picture, corners, TEST_SIZE, TEST_SIZE)
+            if video.is_light_on_dark(flat):
+                continue  # the negative picture gives its real outline
+            corners = refine_corners(picture, corners)
+            warped, H = flatten(gray, corners, cols * CELL, rows * CELL)
+            return Grid(corners, H, rows, cols, warped)
+    return detect_without_outline(gray) if thorough and unframed else None
+
+
+def detect_without_outline(gray):
+    """For sheets with no frame around the letters, or with no lines at all."""
+    for picture in [gray, 255 - gray]:
+        corners = lattice.find_corners(picture)
+        if corners is None:
+            continue
+        corners = order_corners(corners)
+        rows, cols = count_rows_cols(picture, corners)
+        flat, H = flatten(picture, corners, TEST_SIZE, TEST_SIZE)
+        if rows == 0 or cols == 0 or video.is_light_on_dark(flat):
+            continue
         warped, H = flatten(gray, corners, cols * CELL, rows * CELL)
-        return Grid(corners, H, rows, cols, warped)
+        return Grid(corners, H, rows, cols, warped, framed=False)
     return None

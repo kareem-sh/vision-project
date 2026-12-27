@@ -1,0 +1,11 @@
+.\run data\examples\example_1.png --words words.txt
+
+.\run data\examples\example_2.jpg --words words.txt
+
+.\run data\sheets\wasla_10x10.png --wasla --words data\sheets\wasla_10x10_words.txt
+
+
+.\run data\variants\open_lines.jpg
+.\run data\variants\no_lines.jpg
+.\run data\variants\boxed_letters.jpg
+.\run data\variants\white_on_black.jpg

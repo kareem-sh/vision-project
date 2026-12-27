@@ -176,3 +176,20 @@ on a real camera.
   first read from very far stays wrong until `r` is pressed.
 - **Not fixed:** a hand resting on the sheet during the few reading frames gives
   a wrong reading until `r` is pressed.
+
+## Sheets in both colours and without a frame
+
+- **Request:** white letters on black must work as well as black on white, shown
+  with four sheet styles: ruled lines without a frame, no lines, a box around
+  every letter, and a ruled white-on-black grid.
+- **Found:** the code assumed dark ink; ruled lines were counted as letter rows;
+  a grid could only be found by its outline.
+- **Method:** search the negative picture second; small tiles vote on the colour
+  of the flat grid; long lines are removed before counting; without an outline
+  the grid is found from the even spacing of the letters (`lattice.py`).
+- **Rejected:** only inverting the flat grid, because a false outline was still
+  chosen on one dark sheet.
+- **Cost:** searching with no sheet in view is about 2 times slower.
+- **Known limit:** on the moving sheet without a frame one letter of 100 was
+  misread; all words were still found.
+- **Implementation:** written by Claude Code.

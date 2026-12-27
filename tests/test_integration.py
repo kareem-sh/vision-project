@@ -4,6 +4,7 @@ import sys
 
 import cv2 as cv
 import numpy as np
+import pytest
 
 from ar_wordsearch import overlay, paths, search, tracking, video
 from tests.synthetic import camera_frame
@@ -129,3 +130,38 @@ def test_application_command_runs(tmp_path):
     assert done.returncode == 0
     for option in ["--source", "--words", "--mirror", "--debug", "--wasla"]:
         assert option in done.stdout
+
+
+def check_inverted(path, word_file, wasla=False):
+    """White letters on a black sheet, also lying on white paper."""
+    words = open(word_file).read().split()
+    negative = 255 - cv.imread(path)
+    white = (255, 255, 255)
+    on_paper = cv.copyMakeBorder(negative, 60, 60, 60, 60, cv.BORDER_CONSTANT, value=white)
+    for image in [negative, on_paper]:
+        tracker = tracking.Tracker(words, wasla)
+        for i in range(14):
+            tracker.update(image)
+        assert found_words(tracker) == words[:-1]  # everything except ROBOT
+
+
+def test_white_letters_on_black_examples():
+    check_inverted("data/examples/example_1.png", "words.txt")
+    check_inverted("data/examples/example_2.jpg", "words.txt")
+
+
+def test_white_letters_on_black_turning_words():
+    check_inverted("data/sheets/wasla_10x10.png", "data/sheets/wasla_10x10_words.txt", True)
+
+
+@pytest.mark.parametrize("name", ["open_lines", "no_lines", "boxed_letters", "white_on_black"])
+def test_sheet_styles_in_both_colours(name):
+    """The same puzzle as example_1, drawn in four ways."""
+    truth = [list(row) for row in open("data/ground_truth/example_1.txt").read().split()]
+    image = cv.imread(f"data/variants/{name}.jpg")
+    for picture in [image, 255 - image]:
+        tracker = tracking.Tracker(WORDS)
+        for i in range(14):
+            tracker.update(picture)
+        assert tracker.letters == truth
+        assert found_words(tracker) == WORDS[:-1]  # everything except ROBOT

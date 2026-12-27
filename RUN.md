@@ -29,6 +29,8 @@
 | بدك | الأمر |
 |---|---|
 | صورة المثال | `.\demo` |
+| ورقة بدون إطار | `.\run data\variants\open_lines.jpg` |
+| ورقة بيضا على أسود | `.\run data\variants\white_on_black.jpg` |
 | ورقة البونص | `.\run data\sheets\wasla_10x10.png --wasla --words data\sheets\wasla_10x10_words.txt` |
 
 ## ملف كلمات تاني

@@ -155,12 +155,17 @@ def read_grid(found):
     letters = []
     confidence = []
     candidates = []
+    flat = found.warped
+    if video.is_light_on_dark(flat):
+        flat = 255 - flat  # the templates are dark on light
     for row in range(found.rows):
         letters.append([])
         confidence.append([])
         candidates.append([])
         for col in range(found.cols):
-            best = read_cell(found.cell_image(row, col))
+            top = row * BOX
+            left = col * BOX
+            best = read_cell(flat[top:top + BOX, left:left + BOX])
             letters[row].append(best[0][0])
             confidence[row].append(best[0][1])
             candidates[row].append(best)

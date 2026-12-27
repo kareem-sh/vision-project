@@ -37,6 +37,7 @@ and JSON in `snapshots/`), `r` reset, `d` debug, `v` view, `g` flat grid,
 | E | `tracking.py` | follow the sheet between frames |
 | F | `overlay.py` | draw the solution on the video |
 | B2 | `paths.py` | words that turn |
+| B | `lattice.py` | find a grid that has no outline |
 
 `__main__.py` connects them.
 

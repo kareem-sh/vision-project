@@ -19,6 +19,8 @@ SAME_CELL = 0.75     # correlation above this: the cell looks as it did
 MARGIN = 16          # only the middle of the old cell is searched for
 NEW_SHEET = 0.6      # part of the cells that must change to call it another sheet
 BORDER = 40          # pixels kept around the grid when the frame is cropped
+REFIT_EVERY = 10     # frames between two looks at a sheet that has no outline
+THOROUGH_EVERY = 3   # while searching: how often the slower detections are tried
 
 
 def flat_corners(rows, cols):
@@ -127,6 +129,7 @@ class Tracker:
     def reset(self):
         self.state = "SEARCH"
         self.grid = None         # pose of the sheet in the current frame
+        self.framed = True       # False: the sheet has no printed outline
         self.results = []        # from search.search_words
         self.letters = []
         self.covered = None      # rows x cols of True/False
@@ -173,9 +176,9 @@ class Tracker:
                 self.check(gray)
         self.gray = gray
 
-    def detect(self, gray):
+    def detect(self, gray, thorough=True, unframed=True):
         self.detections += 1
-        return grid.detect_grid(gray)
+        return grid.detect_grid(gray, thorough, unframed)
 
     def flat_view(self, gray):
         """The current frame warped with the current pose."""
@@ -185,12 +188,14 @@ class Tracker:
     # ---- finding the sheet ----
 
     def search_sheet(self, gray):
-        found = self.detect(gray)
+        # with no sheet in view the video must stay smooth
+        found = self.detect(gray, self.frames % THOROUGH_EVERY == 0)
         if found is None:
             return
         if self.resume(gray, found):
             return
         self.grid = found
+        self.framed = found.framed
         self.results = []
         self.reference = None  # forget the old sheet: its words are gone
         self.still = 1
@@ -215,6 +220,7 @@ class Tracker:
         if best is None or best_changed.mean() >= NEW_SHEET:
             return False
         self.grid = best
+        self.framed = best.framed
         self.covered = best_changed
         self.changes = 0
         self.start_points(gray)
@@ -233,6 +239,7 @@ class Tracker:
         else:
             self.still = 1
         self.grid = found
+        self.framed = found.framed
         if self.still >= LOCK_FRAMES:
             self.reads = []
             self.tries = []
@@ -242,11 +249,12 @@ class Tracker:
 
     def recover(self, gray):
         self.lost += 1
-        found = self.detect(gray)
+        found = self.detect(gray, self.frames % THOROUGH_EVERY == 0)
         if found is not None:
             if self.resume(gray, found):
                 return
             self.grid = found
+            self.framed = found.framed
             self.results = []
             self.reference = None  # forget the old sheet: its words are gone
             self.still = 1
@@ -317,17 +325,20 @@ class Tracker:
         The letters repeat, so after a fast move optical flow can settle one cell
         away. The outline cannot be confused like that. It also stops slow drift.
         """
-        corners = grid.find_same_quad(gray, self.grid.corners)  # near the old place
+        corners = None
+        if self.framed:
+            corners = grid.find_same_quad(gray, self.grid.corners)  # near the old place
         if corners is not None:
             corners = grid.sharpen_corners(gray, corners)
             self.unconfirmed = 0
         else:  # covered, blurred, or the pose is wrong
             self.unconfirmed += 1
-            if self.unconfirmed < UNCONFIRMED:
+            if self.unconfirmed < (UNCONFIRMED if self.framed else REFIT_EVERY):
                 return
             self.unconfirmed = 0
-            found = self.detect(gray)  # search the whole frame
-            if found is None:
+            # search the whole frame; a framed sheet needs only its outline
+            found = self.detect(gray, unframed=not self.framed)
+            if found is None or found.framed != self.framed:
                 return
             if sorted([found.rows, found.cols]) != sorted([self.grid.rows, self.grid.cols]):
                 return
